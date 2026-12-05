@@ -40,3 +40,12 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
 - **Measured Impact**:
   - `832×480` 3-Step Hybrid Streaming: `1.48 FPS` → **`10.09 FPS`** (`99.1 ms/f`, **`6.8×` speedup**, `12.80 GiB` VRAM, `CAUSALITY PASSED: True`)
   - Long-Horizon Finding: Frame-wise CF++ (`framewise-2step.pt`) drifts dark after ~2 s; `StreamingCausVidRT` (`generator.pt`) achieves **zero autoregressive drift** across 121+ frames
+
+---
+
+## Milestone 3 · `v3` Bottleneck Diagnosis & Native `832×480` HD Teacher Dataset (`86` Clips)
+
+- **Key Changes** (`realitylens/training/`, `scripts/train/01_build_hd832_teacher.py`):
+  - Shared driving-domain ResNet-18 perceptual extractor (`DrivingResNetPerceptual`), dual-scale Spectral-Norm `MultiScalePatchD`, explicit 3×3 `laplacian_highfreq_loss`, and bit-exact differentiable causal codec (`diff_codec.py`)
+  - 6-arm native `832×480` diagnostic uncovered why previous `v3` (`640×368`, `32.22 FPS`, `@832_lap=111.1` / `native 282.4`) lagged Offline (`711.1`) by ~2×: legacy `512×288` training targets + `2.0×` LightTAE decoder softening (`291.7` vs `579.7` on identical latents)
+  - Built 86 strictly 7-camera-synced 10 Hz native `832×480` clips (40 train + 3 val drives, strictly excluding Miami eval log) pairing Offline 3-Step Official-VAE teacher frames (`teacher_sharp=460–944`) with true `1550×2048 → 832×480` AV2 front-camera frames
