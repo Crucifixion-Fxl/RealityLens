@@ -27,3 +27,16 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
 - **Measured Impact**:
   - Frontend Latency: `310 ms/f` → **`25.4 ms/f` @ 10 Hz** / **`12.8 ms/f` @ 5 Hz (`control=half`)** (**`12×–24×` speedup**)
   - Zero flying-pixel streaks on side cars; photorealistic sky/cloud reflections on ego glass & clear-coat paint
+
+---
+
+## Milestone 2 · FP8 `StreamingCausVidRT`, CausalVACE CF++, and `StreamLightTAE v2` (`10.09 FPS` @ 832×480 3-Step)
+
+- **Key Changes** (`realitylens/engine/`, `realitylens/evaluation/`, `scripts/run_realtime.py`):
+  - Single-process GPU-resident streaming runtime (zero disk round-trips between frontend and diffusion backend)
+  - Per-channel weight + dynamic per-token activation FP8 (`e4m3fn` `torch._scaled_mm`) + Fused QKV + `ConstCrossAttnProcessor` + `CompiledBidirSelfAttnProcessor` + full-model `torch.compile`
+  - 5-latent sliding causal windows (`overlap=1`, `16 frames/hop`) with RePaint prefix anchoring and bit-identical future-perturbation causality verifier (`verify_causality_causvid`)
+  - Stateful causal `StreamLightTAE v2` & `HybridStreamVAE` (`23×` faster decode vs Official Wan2.1 VAE)
+- **Measured Impact**:
+  - `832×480` 3-Step Hybrid Streaming: `1.48 FPS` → **`10.09 FPS`** (`99.1 ms/f`, **`6.8×` speedup**, `12.80 GiB` VRAM, `CAUSALITY PASSED: True`)
+  - Long-Horizon Finding: Frame-wise CF++ (`framewise-2step.pt`) drifts dark after ~2 s; `StreamingCausVidRT` (`generator.pt`) achieves **zero autoregressive drift** across 121+ frames
