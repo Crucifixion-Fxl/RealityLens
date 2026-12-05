@@ -14,3 +14,16 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
   - Chunk Seam Ratio: **`1.064`**
   - Peak VRAM: **`~18.5 GiB`**
   - Causality: Non-causal (offline full-clip join)
+
+---
+
+## Milestone 1 · Compiled 7-Cam `FastAV2Frontend` + PBR EgoCar (`24×` Frontend Speedup)
+
+- **Key Changes** (`realitylens/frontend/`):
+  - Multi-threaded async OpenCV JPEG prefetcher (`AV2FramePrefetcher`) overlapping tick `t+1` H2D upload
+  - 5-camera lossless projection culling (rear cams 5–6 contribute to 360° voxel fusion, skipped in forward chase frustum -> `-29%` grid-sample FLOPs)
+  - Fused `AV2Heads` with folded Wigner-D SH-16 + FP16 autocast + `torch.compile` + CUDA Graph capture
+  - Tighter side-camera flying-pixel threshold (`0.75×` on cams 3–4) + baked screen-space G-buffer `DynamicEgoRenderer` with live 7-camera `LiveSkyEnv` reflections (`<0.8 ms/render`)
+- **Measured Impact**:
+  - Frontend Latency: `310 ms/f` → **`25.4 ms/f` @ 10 Hz** / **`12.8 ms/f` @ 5 Hz (`control=half`)** (**`12×–24×` speedup**)
+  - Zero flying-pixel streaks on side cars; photorealistic sky/cloud reflections on ego glass & clear-coat paint
