@@ -49,3 +49,15 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
   - Shared driving-domain ResNet-18 perceptual extractor (`DrivingResNetPerceptual`), dual-scale Spectral-Norm `MultiScalePatchD`, explicit 3×3 `laplacian_highfreq_loss`, and bit-exact differentiable causal codec (`diff_codec.py`)
   - 6-arm native `832×480` diagnostic uncovered why previous `v3` (`640×368`, `32.22 FPS`, `@832_lap=111.1` / `native 282.4`) lagged Offline (`711.1`) by ~2×: legacy `512×288` training targets + `2.0×` LightTAE decoder softening (`291.7` vs `579.7` on identical latents)
   - Built 86 strictly 7-camera-synced 10 Hz native `832×480` clips (40 train + 3 val drives, strictly excluding Miami eval log) pairing Offline 3-Step Official-VAE teacher frames (`teacher_sharp=460–944`) with true `1550×2048 → 832×480` AV2 front-camera frames
+
+---
+
+## Milestone 4 · True-HD `832×480` Encoder Alignment (`0.9933`) & `ResidualSRHead` PatchGAN Decoder (`+3.26×` SR Sharpness)
+
+- **Key Changes** (`scripts/train/02_train_hd832_codec.py`, `scripts/train/03_train_sr832_decoder.py`):
+  - Stage 2a (`02_train_hd832_codec.py`): Aligned `StreamLightTAE.encoder` directly to Official Wan2.1 VAE at native `832×480`, then trained decoder with DrivingResNet Perceptual + Sobel + Laplacian + PatchGAN
+  - Stage 2b (`03_train_sr832_decoder.py`): Added 24-channel 64→3 `ResidualSRHead` (`+0.6 ms/frame`) decoding `640×368` latents straight into crisp native `832×480` RGB
+- **Measured Impact (Held-Out Val Set)**:
+  - Encoder alignment (`val_cos_keep`): `0.9904` → **`0.9933`** (`val_mae_keep`: `0.0702` → **`0.0583`**)
+  - Native `832×480` Decoder PSNR: `28.20 dB` → **`28.97 dB`**, `val_lap_pred`: `373.5` → **`465.7`**
+  - `640×368 → 832×480` SR Sharpness: Bilinear `112.5` → **SR-832 PatchGAN `366.9` (`3.26×` sharper!)**, `val_percep`: `0.1994` → **`0.1803`**
