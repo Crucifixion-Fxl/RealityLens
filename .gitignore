@@ -227,6 +227,11 @@ pipelines/mini-reality-view/deps/
 pipelines/mini-reality-view/zip-tail
 pipelines/mini-reality-view/*.jpg
 third_party/mini-reality-view/media/
+third_party/mini-reality-view/slurm/
+third_party/mini-reality-view/council/
+third_party/mini-reality-view/docs/
+third_party/mini-reality-view/PROGRESS.md
+third_party/mini-reality-view/tree.json
 ATTRIBUTIONS.md
 
 !assets/*.png
