@@ -245,6 +245,8 @@ ATTRIBUTIONS.md
 # Claude Code local settings
 .claude/
 .DS_Store
+.nv/
+.config/
 
 # Host bind-source links for retired local containers.
 /cosmos_predict2
