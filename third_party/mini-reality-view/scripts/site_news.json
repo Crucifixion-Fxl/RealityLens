@@ -1,0 +1,1008 @@
+[
+ {
+  "when": "4 Dec, 05:41",
+  "text": "Overnight summary: our best renderer is the fast CausVid model at 832x480 with our car in its input: photographic, no made-up cars, no jumps, checked on four drives. The car-lesson training finished but does not fix car colours (a white trailer still comes out rusty), so it is not used. The 3D-picture step is now 6x faster (0.09 s per frame). The bigger 8,800-clip dataset is done. The live frame-by-frame model is training now.",
+  "img": "figs/live3_more_0396.jpg",
+  "video": "videos/live3_more_0396.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "4 Dec, 03:41",
+  "text": "Started training the frame-by-frame (live) model: our trained part is being taught to work frame by frame on top of the fast causal model, so it keeps the scene instead of drifting. A short 500-step test at 832, with checks at steps 250 and 500.",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "4 Dec, 01:51",
+  "text": "First frame-by-frame (live-style) version: it provably never peeks at future frames, but without retraining it loses the scene, drifting into a dark empty road (right column) while our offline renderer (middle) stays sharp and correct. It also runs at about 3 frames a second, not 10. Next: train our part for frame-by-frame use and speed up the encode/decode steps.",
+  "img": "figs/livecf_scene-0043_late_t0091.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "3 Dec, 22:44",
+  "text": "The bigger training set is being made: about 8,800 clips instead of 951, including about 1,000 night and 1,800 rain clips, from both the front and back cameras. Ready around 6am. The night and rain 3D pictures are rough (picture), so we're checking how much the model should learn from them.",
+  "img": "figs/pairs2_sample_front.jpg",
+  "tags": [
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 22:41",
+  "text": "Our best renderer on two more drives: the brick street (0396) and a construction zone (0285) look photographic, with our car sitting naturally on the road and a road worker kept in place. Weak spots: neighbouring parked cars sometimes merge or swap, a couple of workers get lost early in 0285, and painted lettering turns to scribbles. Top-left of each picture is the real camera for comparison.",
+  "img": "figs/live3_more_0396.jpg",
+  "video": "videos/live3_more_0396.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 22:21",
+  "text": "First check of the car lesson (step 500 of 2250): the model now draws real-looking solid cars where it used to erase them, but it often gets the colour or type wrong (a white trailer came out rusty orange). Early; training continues overnight. The fast CausVid renderer is still our best.",
+  "img": "figs/carft832_step500_0234.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 20:40",
+  "text": "Teaching moving cars too: in our training pairs the 3D picture is from about 2 s away, so moving cars do not line up. Now each moving car's part of the 3D picture is moved along with its real box, so it lands on the photographed car (picture: real photo, moved car, learn-from zones in green). Adds moving-car lessons to roughly 1 in 6 clips.",
+  "img": "figs/mov_vehicle_crops.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 20:36",
+  "text": "The 3D-picture step is now 6x faster: 0.09 s per frame instead of 0.55-0.58 s, with the same picture (checked pixel by pixel). Biggest wins: loading camera images in the background, doing all six cameras in one batch on the GPU, and skipping a huge calculation that was almost all zeros. On its own it can now keep up with about 11 frames a second; together with the fast video model, about 9.",
+  "tags": [
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 20:20",
+  "text": "More training data: we only use about a third of nuScenes today (3 clips per drive, front camera only). Using every stretch of every drive plus the back camera gives about 5,300 clips instead of 951, with five times more night and rain. Building that now, drawn natively at 832. Later: a second dataset (Argoverse 2) for thousands more.",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 19:57",
+  "text": "Best result so far: the fast CausVid model at 832x480, with our own red car placed into its input. The made-up car in our lane is gone on every frame, parked cars and trucks look photographic, our car sits on the road with a real shadow, and joining the clips removed the 8-frame jumps. No new training needed, and only 3 drawing steps (compare the last column: today's model).",
+  "img": "figs/live3_egoctl_scene-0234.jpg",
+  "video": "videos/live3_egoctl_scene-0234.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 18:22",
+  "text": "CausVid check: fed another drive's 3D picture, it draws that other drive, so it really follows our picture (pass). But with a different starting noise it still sometimes invents a car driving at us, always low and centre, exactly in the empty slot where our own car belongs. Next idea: put our car into that slot in the input so it has nothing to invent. Also: the 832 car training started at 18:18.",
+  "img": "figs/live1b_scene-0468.jpg",
+  "video": "videos/live1b_scene-0468.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 16:59",
+  "text": "Live-speed test 1: drawing in 4 steps instead of 24 looks almost the same and is 6x faster. A ready-made fast video model (CausVid) with our trained part, in just 3 steps, makes strikingly sharp, real-looking cars out of the splat blobs, but it does not follow the 3D picture closely and sometimes invents cars (one drives at us head-on). Promising for both sharp cars and live speed if we train our part on top of it.",
+  "img": "figs/live1_scene-0468.jpg",
+  "video": "videos/live1_scene-0468.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 16:23",
+  "text": "Higher resolution works: the same model rendering at 832x480 instead of 512x288 turns smeared parked cars into clean dark sedans, with a cleaner truck and sharper crosswalk stripes (A = today, B and C = 832). New small flaw: a faint dotted texture on the road, since the model was trained at 512. Next: combine with the car lesson now training, and train at 832.",
+  "img": "figs/n832_scene-0234_stills.jpg",
+  "video": "videos/n832_scene-0234.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 15:41",
+  "text": "Training launched: the car lesson. About 350 clips where clearly visible parked cars are marked 'redraw and match the real photo' (green), and hidden, far or moving cars are left out (red), mixed with 350 normal clips so the model keeps the street. Data prep then ~3000 training steps overnight, with test videos every 500 steps on the brick street and Singapore drives.",
+  "img": "figs/carft2_weights_sample.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 14:39",
+  "text": "Building the car lesson: from our real-photo training pairs, every parked car is marked 'redraw' and the model must reproduce the real photo there. About 3 parked cars per frame in 58% of clips. The green zones sit on the parked cars (picture: real photo, the 3D hint, zones). Preparing the data now; training next.",
+  "img": "figs/carft_pairs_sample.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 14:06",
+  "text": "Car-clarity test: letting today's model redraw the cars does not fix them yet. With the smudge as a guide it erases the cars and paints road where they were; with a 3D car shape as a guide it keeps crisp car outlines, but they look like the plain grey test models, not real cars. The model was only ever trained to fill holes with background, so it treats every redraw zone as a hole. Next: teach it with parked cars from real photos.",
+  "img": "figs/carprobe_0234_frames.png",
+  "video": "videos/carprobe_scene-0234.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 12:18",
+  "text": "Timed every step of making the 3D picture from the six cameras: 0.63 s per frame today, and live needs 0.04 s. Surprise: 62% of that is just reading and shrinking the camera JPEG files, which disappears in a live car where frames arrive in memory. The network itself takes about 0.2 s, mostly the part that predicts the 3D splats; that is the real work to speed up.",
+  "tags": [
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 11:55",
+  "text": "Started the first live-speed test: today's 24 drawing steps vs 4 steps vs a ready-made fast video model with our trained part, plus timing of every stage. The car-clarity test caught a problem before rendering: a real car driving right behind us was marked to be redrawn, covering the bottom of the picture. Fixing that first.",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 10:48",
+  "text": "Both new tests are running on the cluster: the 832x480 resolution test (brick street first) and the car-clarity test, where the model is allowed to redraw only the cars and people and must keep the road and buildings. Side-by-side videos when they finish.",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 10:46",
+  "text": "Why the cars stay smudged: we tell the video model to keep every pixel the cameras saw, so it copies smudged cars as they are, and its training never showed it moving cars. Two new tests: (1) higher resolution, with the 3D picture itself drawn at 832x480 instead of 512x288 (running now on the brick street first); (2) let the model redraw only the cars and people (using their known positions) while keeping the road and buildings.",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 09:37",
+  "text": "Correction: looked at side by side as a video, the text-prompt versions are almost the same as no text. The prompt only removed the fake markings it caused itself; the sharpness gain is too small to see and costs 2-3x render time. Dropping it. Moving to bigger levers: higher resolution (832x480) and sharper splat colours.",
+  "video": "videos/realook_text3_side.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 09:00",
+  "text": "Sharpness test 3 works: we now use the text prompt only where the cameras actually saw the street, and fill the black holes the old way. The invented lane line and bike symbol are gone on all four test drives, while buildings and crosswalks keep the extra sharpness (columns: splat input, no text, prompt everywhere, prompt only where seen). Flicker is barely above the no-text version. Next: combine this with the seam-free joined clips, which had come out softer.",
+  "img": "figs/realook_text3_compare.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 08:21",
+  "text": "Sharpness test 2: a text prompt that only describes the look ('sharp, natural, photo-realistic') still sharpens the picture and drew fewer fake markings (the zebra stripes are gone), but it still paints a lane line and a bike symbol where no camera saw the road (the black holes in the splat picture). New idea now running: use the prompt only where the cameras actually saw something, and fill the holes the old way, without the prompt.",
+  "img": "figs/realook_text2_compare.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 07:39",
+  "text": "Sharpness test 1: giving the video model a text prompt (B, C) makes the picture visibly crisper than no text (A): brick facades, barriers and building edges sharpen, and a smeared parked car cleans up. But it also invents road markings that are not there (a bike symbol, extra lane lines, zebra stripes in the rain), which our rules count as a fail. The prompt asked for 'clear lane markings', so it drew them. Re-running with a prompt that only describes the look.",
+  "img": "figs/realook_text_compare.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 06:19",
+  "text": "Fixing the jumpiness. The video was made in 17-frame clips that switched every 8 frames, and every switch caused a visible jump (frame change doubled exactly there). Now neighbouring clips are rendered together and decoded as one: the jump at the switch points is gone (21 -> 12 on the brick street). Catch: some frames got softer, probably from the fresh noise each clip now starts from; trying other noise draws next. Also planned with Astra and Neon: making it live (few-step, frame-by-frame).",
+  "img": "figs/realook_blend_stills.png",
+  "video": "videos/realook_blend_0396.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 04:59",
+  "text": "Big overnight find: the small H200 GPU slices we used to render the test videos were quietly making them worse. The same model rendered on an RTX A6000 is far sharper and more faithful (picture: same checkpoint, two GPUs, plus the final model). The final real-look model (3,000 steps on real photos, our car pasted on) vs 1 Dec: no lace, no smears, real-looking streets on all five drives. Videos in the README.",
+  "img": "figs/realook_morning_all.jpg",
+  "video": "videos/realook_morning_0043.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 01:39",
+  "text": "Overnight result: 1 Dec (left) vs now (right). Cleaned splat input, the video model trained on real photos, and our car pasted back as a 3D model. The lace and streaks are gone and the scenery reads as a real street. Five side-by-side videos are in the README. Training has levelled off by ~1,000 steps; a second recipe that may redraw the remaining smears is training now.",
+  "img": "figs/realook_morning_0043.png",
+  "video": "videos/realook_morning_0234.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "3 Dec, 00:19",
+  "text": "Real-look model at 1,000 training steps (right) vs 500 (middle) vs untrained (left): about level with 500, slightly cleaner in places. What is left wrong comes from splat pixels the model is told to keep exactly (smears on the right edges, a white blotch on the road). Next test: let the model repaint those weaker pixels too, now that it fills holes with real-looking street.",
+  "img": "figs/realook_u1000_compare.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "2 Dec, 23:40",
+  "text": "Our car is back. Training on real photos teaches the model to paint plain road where our car sits, so the car is now pasted on top as a clean 3D model with a soft contact shadow (same view every frame, since the chase camera is fixed to the car). Brick-street drive, real-look model after 500 training steps.",
+  "img": "figs/realook_u500_car_0396.png",
+  "video": "videos/realook_u500_car_0396.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "2 Dec, 23:38",
+  "text": "Real-look model after 500 steps on real photos (right column) vs 250 (middle) vs no training (left). The warm colour cast is mostly gone, the junction kerb and the hole under our car are drawn as real kerb and asphalt, and the rain blob is down to light debris. Still: some soft spots and a white patch on the brick-street road. Training continues; our car gets pasted back at the end.",
+  "img": "figs/realook_u500_compare.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "2 Dec, 22:58",
+  "text": "First look at the real-look model after training on real photos (only 250 steps, right column). It is learning the real look: the smeared walls, ghost trees and the holes are being redrawn as real-looking street, kerbs and asphalt (see 0396, 0043). Not there yet: a warm colour cast, softer detail, some cars change shape, and our red car is gone (it will be pasted back as a 3D model). Training continues to 3,000 steps with a check every 250-500.",
+  "img": "figs/realook_u250_compare.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "2 Dec, 19:18",
+  "text": "Back to the real-look model (real cameras in, a real-looking chase view out), now chasing quality. Step 1: clean what we feed it. The splatting render used a white background (white lace around every tree), kept 'in-between' points at object edges (the streaks), and turned the car right behind us into a grey glacier in the rain. Fixed all three without retraining: left column before, middle column after. Next: teach it on real photos so it repairs what is left instead of copying it.",
+  "img": "figs/realook_step0_compare.jpg",
+  "video": "videos/realook_step0_0468.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "2 Dec, 18:01",
+  "text": "Found why the road vanished next to big trucks in the 3D version. To ignore pixels hidden by a car, we project its 3D box into each camera, but when the box reached behind a camera the maths blew it up, so the front cameras (which can't even see the truck) were 100% ignored. Cutting the box at the camera fixes it: the truck stays masked, the road comes back (road area 350 m2 -> 830-940 m2, the same as the frames without the truck) and it no longer flickers when the truck detection drops out. Still missing: the crosswalk and the wider junction ahead.",
+  "img": "figs/v2_maskfix_0560_t0040.jpg",
+  "video": "videos/v2_maskfix_0560.mp4",
+  "tags": [
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 16:02",
+  "text": "Final exam passed. We ran the frozen system, with no retraining or tweaks, on 5 brand-new official test drives that had been locked away since the start and never used for training, tuning or picking models (drives chosen by a fixed rule before anything ran). Six real cameras in, game-style chase view out. Car placement: 0.52 for our camera-only video version and 0.50 for the plain 3D drawing, vs 0.31 for our old best model (Model A); ours wins on all 5 drives. About half the made-up cars (1.10 vs 1.99) and less flicker. Road match 0.87 vs Model A's 0.88, about even. This clip is a rainy drive. Honest notes: the video model works in 17-frame clips (1.7 s) that overlap, so inside a clip it sees a little ahead; on one drive the first frame was skipped for all three systems alike because not all six cameras had fired yet. Checked by an independent reviewer before publishing.",
+  "img": "figs/virgin5_0905.jpg",
+  "video": "videos/virgin5_0905.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 12:50",
+  "text": "Traffic keeps its model through brief gaps and moves more steadily. Across five unseen drives, model swaps fell from 52 to 3 and one-frame spins from 16 to zero. Car placement held at 0.678 and road overlap rose from 0.781 to 0.800.",
+  "img": "figs/path3_empty_s2_smooth_0098.png",
+  "video": "videos/path3_empty_s2_smooth_0098.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 12:23",
+  "text": "Video model, fixed. Chaining 17-frame clips made the colours drift into neon by the end of each drive, so now the clips overlap and fade into each other instead. The sky stays clean the whole drive and the video model paints a proper game road, lanes and hills around our camera-only cars. On 5 drives no model has seen: car placement 0.68 (Model A 0.46), beats Model A on 4 of 5 drives, less than half the invented cars, much less flicker. Road match 0.78, still just short of Model A's 0.79.",
+  "img": "figs/empty4k_0098.jpg",
+  "video": "videos/empty4k_0098.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 11:00",
+  "text": "At 4,000 updates, road overlap fell to 0.659 and car placement fell to 0.589. The model still beat Model A on all five drives, and the transitions between windows were smoother than the earlier hybrid. The clip shows distortion through the intersection.",
+  "img": "figs/path3_empty_s2_4k_0346.png",
+  "video": "videos/path3_empty_s2_4k_0346.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 10:53",
+  "text": "At 2,000 updates, the empty-road video model scored 0.634 for car placement and beat Model A on all five drives after the aligned traffic was added. Road overlap was 0.708, short of the 0.82 goal. The clip shows the road and lane markings breaking up at an intersection.",
+  "img": "figs/path3_empty_s2_2k_0346.png",
+  "video": "videos/path3_empty_s2_2k_0346.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 08:49",
+  "text": "Grounding traffic and using the game's fixed vehicle sizes improved car placement on five validation drives. The raw render scored 0.679. On an empty game road, the same traffic scored 0.681 for car placement and 0.870 for road overlap, clearing both targets. The still shows the corrected truck and cars on drive 0560.",
+  "img": "figs/path3_gate0_aligned_0560.png",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 07:05",
+  "text": "On five held-out drives, the sharper raw mesh scored 0.503 for car placement and the video polish scored 0.534. Restoring camera road and clearing an 8-pixel border dropped the score to 0.471. Road overlap barely changed and stray car detections increased. The still shows the restored road markings and visible seams.",
+  "img": "figs/path3_mesh_ablation_0346.png",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 06:35",
+  "text": "The 17-frame windowed video polish reached 0.534 for car placement across five held-out drives, up from 0.492 for the raw meshes and 0.460 for Model A. Road overlap fell from 0.768 to 0.741, short of the 0.82 goal. The clip shows the road extending around the red car and extra fragments under parked cars. Stray car detections exceeded the limit, and the fit ended at 2,000 updates.",
+  "img": "figs/path3_mesh_s2_2k_0098.png",
+  "video": "videos/path3_mesh_s2_2k_0098.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 04:46",
+  "text": "The six real cameras now drive a game view with 3D cars, pedestrians and bikes. The raw meshes scored 0.492 for car placement across five held-out drives, compared with 0.460 for Model A. They scored higher on 3 of the five drives. They found 30% of edge cars, compared with 39% for Model A. In the clip, the crosswalk and both pedestrians carry through from the real cameras, and the grass fills gaps in the camera-derived road paint.",
+  "img": "figs/path3_mesh_0925.png",
+  "video": "videos/path3_mesh_0925.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 04:08",
+  "text": "At 4,000 steps, car placement improved from 0.186 to 0.272 across five unseen drives. Three drives improved, but the model found only 16% of cars near the frame edges, down from 20% at 2,000 steps. It missed both targets for continuing, 0.28 for car placement and 25% for edge recall, so training stopped. The clip shows a recognizable car on the left and truck on the right, with another car near the truck missing.",
+  "img": "figs/path3_s2_4k_0560.png",
+  "video": "videos/path3_s2_4k_0560.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "2 Dec, 01:00",
+  "text": "Path 3 training has started. All 144 training drives now have their clean chase-view input (camera-only 3D boxes with front/back shading, sitting on the ground, plus the real road surface), with realistic detector mistakes mixed in so the model copes with a detector that sometimes misses cars. The video model (with the two bugs that held the last run back now fixed) is learning to turn that input into the smooth game view. First check at 2,000 steps on 5 drives it has never seen; to beat: 0.46.",
+  "img": "figs/path3_m1_0098.jpg",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "1 Dec, 21:20",
+  "text": "Path 3, first milestone done on 5 drives no model has seen. The new clean chase-view input (top right) is built only from the 6 real cameras: a 3D detector draws every car (blue), person and cone as a crisp box, our car in red, and the real road surface with its crosswalks and lane lines is painted underneath, with no walls or ghosts smeared in and no blind spot beside us. It finds about 4 in 5 cars, and it stays steady between video frames. Next, once it is checked: teach the video model to turn this input into the smooth game view. Best model to beat on these drives: 0.46.",
+  "img": "figs/path3_m1_0098.jpg",
+  "video": "videos/path3_m1_0925.mp4",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "1 Dec, 20:56",
+  "text": "New direction (Path 3). The splatting input leaves a big blind spot right around our car and smears walls into ghost people, which kept the video model at about 0.22 car placement. Stopped that run at step 16,566. Now building a clean chase-view input instead: a camera-only 3D detector finds every car, person and cone in the 6 real cameras and draws them as crisp 3D shapes, and only the real road surface (with its crosswalks and lane lines) is painted underneath, so buildings can't smear in. First test is on 5 drives none of our models has ever seen; the video model then learns to turn that clean input into the game view.",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "1 Dec, 20:03",
+  "text": "Real cameras in, game view out, and now with the cars. Car placement on the 5 real test drives climbed from 0.10 at step 2,000 to 0.22-0.24 at steps 8,000-12,000: better than splatting alone (0.21) and the previous model (0.23), though still behind our best (0.44, which only works on game input). In this drive (step 12,000) the real car right beside us is drawn in the right spot as a game car, with the crosswalk ahead. On game input it still follows its input (0.67 / 0.92 vs 0.00 when swapped). Still messy: smudgy extra objects at the roadside. Training finishes 20,000 steps around 21:00 UTC.",
+  "img": "figs/vace_mix_u12000_0468.jpg",
+  "video": "videos/vace_mix_u12000_0468.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 18:48",
+  "text": "Step 2,000 scores on the 5 real test drives. It now draws the game look (road match 0.68, up from 0.63, and fewer invented cars: 1.8 per frame vs 2.5), but it leaves most real cars out: car placement 0.10, down from 0.23. On simulator input it still follows its input perfectly (0.62 / 0.71 with the right input, 0.00 when swapped). So step one (switch to the game world) worked; step two (put the real cars in) is what the rest of training has to learn. Next scores at 4,000 and 6,000 steps.",
+  "img": "figs/vace_mix_u2000_0396.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 18:24",
+  "text": "First look at the new training (step 2,000), and it switched worlds: given the REAL-camera splatting render (top right), it now draws the game world (bottom right) instead of copying the real pixels. On this drive it puts a car on the left and two ahead, roughly where the real ones are. On another drive it got the crosswalk and the yellow centre line right but left out a big car right next to us. Scores and the second drive's picture coming as the check finishes. Training moved to a full H200: 0.6 s per step, done around 21:00 UTC.",
+  "img": "figs/vace_mix_u2000_0285.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 16:54",
+  "text": "The new training is running: first 200 steps done, and it uses only 5.5 GB of GPU memory. On the 48 GB card it takes 2.2 seconds per step, about 12 hours for 20,000 steps, so it moves to a full H200 (roughly 4-5 times faster) as soon as the other project on our account finishes its current job there. It continues from its last save, so nothing is lost.",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "1 Dec, 15:50",
+  "text": "Training at full force. The one-off data prep (turning every clip into the video model's own format) was on track for about 4 hours on one GPU, so it is now split across 5 GPUs and finishing in about an hour. Previews and scores no longer pause training: every 2,000 steps a separate job on a spare GPU renders the 5 real test drives and scores them. Multi-GPU training is ready too, waiting for free CPUs on the 48 GB machine.",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "1 Dec, 15:05",
+  "text": "New training started: VACE learns to turn REAL camera input into the game view. Every example's answer is the game picture of that moment. Half the inputs are game cameras projected into the chase view, half are the 3D splatting render from the REAL cameras (like this picture). Copying the real pixels now scores badly, so it has to read where the cars and road are and redraw them in game style. 3,208 clips from 144 drives, 20,000 steps, scored every 2,000 on 5 real drives it never sees. To beat: splatting alone 0.21, last model on real input 0.23, best ever 0.44.",
+  "img": "figs/ffgs_0285_t0095.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 14:58",
+  "text": "Training data for the new run checked and ready: 144 drives, 28,329 frames, 3,208 training clips, each with its game picture and its real-camera splatting render. The first check ran out of time just before the end, and the rerun was going to take about 5 hours, so the check was rewritten to run on 8 cores: done in 25 minutes.",
+  "tags": [
+   "other",
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 11:11",
+  "text": "Real-camera test of the new VACE (its input is the 3D splatting render from the real cameras). Car placement 0.23 (out of 1) on 5 real drives: a little better than splatting alone (0.21) with fewer invented cars (2.5 vs 3.7 per frame), but still well below our best model A@20k (0.44). The pictures show why: it copies the real-looking parts of its input almost unchanged and only fills the hole with game road and our red car. In training (simulator) its input already looked like the game, so it never learned to turn real pictures into the game look. Fix starting now: also train it on real splatting renders paired with their game answer drawings, for much longer, with all 144 training drives.",
+  "img": "figs/vace_aligned_real_0285.jpg",
+  "video": "videos/vace_aligned_real_0285.mp4",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 10:40",
+  "text": "Proof that the new VACE follows its input (3,000 steps, simulator drives it never trained on). Given the right drive's projected picture it places cars well: car score 0.73 and 0.44 (out of 1) on the two test drives, with the road matching at 0.95 and 0.75. Swap in a different drive's picture and the cars score 0.00 on both: it now draws the other drive's road and its cyclist. Every earlier video model scored about 0. Still missing: the car right next to us that the projected picture only half shows. The real-camera test is running now.",
+  "img": "figs/vace_aligned_u3000_0468_right.jpg",
+  "tags": [
+   "video",
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 09:30",
+  "text": "Started the big data export for the next, much longer training run: all 144 training drives from the simulator, about 28,000 moments, each with six camera pictures plus their depth, the projected chase-view picture and the game answer. It runs as 12 parallel jobs of about an hour each and gives about 3,200 training clips, 36 times more than the 88 used so far.",
+  "tags": [
+   "video",
+   "other"
+  ]
+ },
+ {
+  "when": "1 Dec, 09:08",
+  "text": "Breakthrough on simulator input. VACE now gets the six cameras projected into the chase view (top right; black = nothing seen) instead of six separate pictures. After only 500 training steps it puts the lead car, the barriers, the cones, the people and the cyclist where the answer drawing has them. Earlier versions put no cars in the right place at all. These are simulator cameras; the real-camera test (with the splatting render as the projected picture) runs at step 3,000.",
+  "img": "figs/vace_aligned_u500_0043.jpg",
+  "tags": [
+   "splat",
+   "video"
+  ]
+ },
+ {
+  "when": "1 Dec, 09:02",
+  "text": "Tried filling the splatting hole without any training. Difix (a 3D-cleanup model) left the hole blank; a standard image-filling model (SD 1.5 inpainting) painted plausible road with lane lines that do not line up. Car placement barely moved (0.21 -> 0.22), because painting road cannot add the cars that no camera saw. The real fix is a trained model that takes the splatting picture as its guide: building that now.",
+  "img": "figs/ffgs_inpaint_0285.jpg",
+  "tags": [
+   "splat"
+  ]
+ },
+ {
+  "when": "1 Dec, 08:30",
+  "text": "VACE trained for 3,000 steps on the six cameras at full quality (no more thumbnails). It now draws a clean red car, the road and the countryside, and scatters a few objects roughly left and right, but it still does not put cars where the cameras see them (car score 0 on both test drives). Learning where things are in 3D from six separate camera images, with only 8 training drives, looks too hard for it. Next: feed it a picture that is already in the chase view's geometry (the splatting render) instead.",
+  "img": "figs/vace_sixview_u3000_0043.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "1 Dec, 07:48",
+  "text": "Tried live 3D Gaussian splatting (DrivingForward, a published model that builds a 3D scene from the six cameras in about 0.25 s). Where the cameras saw, it puts things exactly right: the parked sedan and the worker are in the right places, and on one drive it beat our best model at placing cars (0.33 vs 0.24). But it leaves a big empty hole around and behind our car, where no camera looks, so overall it scores lower (car score 0.21 vs 0.44). Next: fill that hole with a learned model.",
+  "img": "figs/ffgs_0285_t0095.jpg",
+  "tags": [
+   "splat"
+  ],
+  "video": "videos/ffgs_scene-0285.mp4"
+ },
+ {
+  "when": "30 Nov, 23:39",
+  "text": "The first VACE run missed: roughly the right road, but cars in the wrong places. Later we found why: the six cameras had been squeezed into tiny 170x96 thumbnails, a mistake.",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "30 Nov, 20:12",
+  "text": "Started a new video model overnight: Wan VACE, trained in the simulator, with six game-style camera views in and the game chase view out.",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "30 Nov, 08:00",
+  "text": "Closed the Wan video-model work. Its best version placed cars at 0.24 (out of 1) against about 0.55 for our image model A@20k on the same frames: the video model is smooth but puts cars in the wrong places.",
+  "img": "figs/wan_guided_repeated5_frame50.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 16:50",
+  "text": "On the same 200-frame drive and 50-update student, switching off attention history reduces late image breakup on both seeds. Image distance to the reference falls by 0.220 and 0.195 in frames 150–169. Traffic placement still has errors.",
+  "img": "figs/wan_s2_ema50_attention_history.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 16:40",
+  "text": "After 50 distillation updates the student scores 0.050 and 0.000 car F1, compared with 0.086 and 0.000 after warm-up. This is one 200-frame drive and two seeds. The close left car is still missing, and both seeds show heavy image corruption late in the drive.",
+  "img": "figs/wan_s2_ema50_scene0468.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 16:20",
+  "text": "In the 12,000-update preview, the lane centreline looks clearer on one drive. On the construction drive, the right barrier row visible at 10,000 disappears. The nearby left car at the junction is still missing.",
+  "img": "figs/wan_s1_10k_12k.jpg",
+  "video": "videos/wan_s1_preview_u12000.mp4",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 16:20",
+  "text": "Matched teacher checkpoints on the second drive. At 30 steps, car F1 improves from 0.043 and 0.073 at 4,000 to 0.187 and 0.194 at 10,000 across the same seeds. Some extra cars remain.",
+  "img": "figs/wan_teacher_4k_10k_scene0468.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 15:50",
+  "text": "The 10,000-update teacher improves placement on the same first drive using 30 rendering steps. Across two seeds, car F1 goes from 0.040 and 0.052 to 0.059 and 0.234. Model A scored 0.271 and 0.281. On the second drive, the 10k teacher draws the close left car in the sampled frames, but whole-drive car F1 stays below 0.20.",
+  "img": "figs/wan_teacher10k_placement.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 15:20",
+  "text": "On a second unseen drive, the warm-up student scored 0.086 and 0.000 for car placement over two seeds. Model A scored 0.822 and 0.810 on the same drive. The 4,000-update teacher at its usual 30 rendering steps also placed few cars on the first drive. We’re checking the newer teacher with the same inputs.",
+  "img": "figs/wan_s2_traffic_diagnostics.jpg",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 14:42",
+  "text": "At 10,000 updates the teacher draws construction barriers on both sides at the matched frame. At the junction the invented near-right row of parked cars is gone, but the real near-left car is still missing. These are fixed preview clips.",
+  "img": "figs/wan_s1_6k_10k.png",
+  "video": "videos/wan_s1_preview_u10000.mp4",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 14:30",
+  "text": "First whole-drive warm-up student comparison. Over 109 frames the student draws the ego car and road, but neither model matches a traffic car on the scored frames in either seed. Road overlap: student 0.653 and 0.641, teacher 0.057 and 0.044. Both use the four-step causal sampler. The teacher’s usual preview uses 30 steps.",
+  "img": "figs/wan_s2_warm1000_tick50.png",
+  "video": "videos/wan_s2_warm1000_scene0043.mp4",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 11:50",
+  "text": "Training step 6,000 preview. On the construction-site drive, the faint left-hand row at step 4,000 is clearer at 6,000. The right-hand row is still missing. Crosswalks are visible on two drives. Cars are still hit and miss: one drive still gets an invented row of parked cars on the wrong side. A look, not a verdict. The live-video stage resumed with batched critic rollouts whose GPU speed is still unmeasured; the main run is at step 6,500.",
+  "img": "figs/wan_s1_preview_u6000.jpg",
+  "video": "videos/wan_s1_preview_u6000.mp4",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 10:30",
+  "text": "Training step 4,000 preview (2x2 layout: cameras | what the model is given, answer drawing | model). Cars are sharper than at step 2,000, and on one drive the model now puts parked cars on both sides like the answer drawing. On another it still invents a row of cars on the wrong side, and the construction barriers are hard to distinguish. Still learning; a look, not a verdict. The live-video stage has now started training from this checkpoint, alongside the main run.",
+  "img": "figs/wan_s1_preview_u4000.jpg",
+  "video": "videos/wan_s1_preview_u4000.mp4",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 09:20",
+  "text": "Training step 2,000 preview, now with a 4th column: what the model is actually given (the camera pixels projected into the drone view; black = nothing seen there). Roads and road markings are cleaner than at step 1,000. Other cars are still not reliably in place: on one drive the model draws the parked cars the cameras saw, on another it invents a row of cars on the wrong side. The input itself puts cars on the correct side, so this is the model still learning, not a wiring bug. A look, not a verdict; next preview at step 4,000.",
+  "img": "figs/wan_s1_preview_u2000.jpg",
+  "video": "videos/wan_s1_preview_u2000.mp4",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "29 Nov, 08:19",
+  "text": "The full training run of the video model is going (job 3758273). First preview at training step 1,000, on three test drives it has never seen: real cameras | answer drawing | model. Already a drone-style chase view with the red car and the road, but other cars are still smeared blobs and not yet in the right places. Very early: a look, not a verdict. Next preview at step 4,000.",
+  "img": "figs/wan_s1_preview_u1000.jpg",
+  "video": "videos/wan_s1_preview_u1000.mp4",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "28 Nov, 15:45",
+  "text": "First real training test of the video model passed: we let it learn 8 short training clips by heart (2,000 steps). From the six camera inputs it now redraws those clips almost exactly like the answer drawings: car score 0.80, against 0.81 for the best possible after the video compressor, and 0.00 with the inputs switched off. This only proves the camera inputs are wired through to the model correctly; how well it handles drives it has never seen is tested after the full training run. Next: a stop-and-resume check, then the full training run starts by itself.",
+  "tags": [
+   "video"
+  ],
+  "img": "figs/s1_overfit_gate.jpg",
+  "video": "videos/wan_s1_overfit_clips.mp4"
+ },
+ {
+  "when": "28 Nov, 13:20",
+  "text": "The video model's training setup now fits its budget. This morning one training step took 10.7 seconds because the computer spent most of its time reading files; after copying the data into memory first (checking every byte), switching off a memory-saving trick the GPU did not need, and reusing work between renders, a step takes 2.7 seconds, and checking the dev drives costs 1 hour of the training GPU instead of 14 (the scoring moved to smaller GPUs, about 2.5 of their hours per check). The forecast now fits about 21,700 training steps into the 24-hour budget, where 12,000 are needed. Next: a short test where the model must learn 8 clips by heart, then a stop-and-resume test, then the real training run.",
+  "tags": [
+   "video"
+  ],
+  "img": "figs/s1_retime_speed.png"
+ },
+ {
+  "when": "28 Nov, 09:50",
+  "text": "Side test closed: we trained small 'readers' to find cars and road from our camera-only guide picture. Using the cameras' own depth estimate they found cars with a score of 0.255; using the real laser scanner (LiDAR) depth only 0.288, and that gain came from one drive, so we keep the camera-only depth. The test ran over its hour limit (partly our own mistake), so we stopped it without a final answer on the other input type; the video model simply trains with both inputs. The main video-model speed check is running now.",
+  "tags": [
+   "video"
+  ],
+  "img": "figs/s0c_guide_reader.jpg"
+ },
+ {
+  "when": "28 Nov, 09:08",
+  "text": "The code that trains the new video model passed its last safety review: the reviewer signed it off for the full training run. Before that run starts, it still has to pass four short checks on the cluster: how fast it is, whether it reproduces our old scores exactly, whether it can learn a few clips by heart, and whether it can stop and resume without changing the result. The first of these (speed) starts in about half an hour, once the data it needs is ready.",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "28 Nov, 06:50",
+  "text": "First check of the new video model (Wan 2.1, 1.3B) passed: squeezing our game-style answer videos through Wan's compressor and back keeps cars well (car score 0.79-0.83 out of 1.0, better than the old image model's compressor at 0.75). Wan runs in about 20-45 ms per step on our training GPU slice. Next: the camera guide and the first training run.",
+  "tags": [
+   "video"
+  ],
+  "img": "figs/s0a_wan_vae_roundtrip.png"
+ },
+ {
+  "when": "28 Nov, 06:15",
+  "text": "Change of plan: we stop bolting time layers onto the image model and switch to a real pretrained video model (about 1.3 to 2 billion parameters) that already knows how things move. The research council is picking the model and the plan. The image-model runs still on the cluster were stopped; their results stay in the lab notes.",
+  "tags": [
+   "video"
+  ]
+ },
+ {
+  "when": "28 Nov, 05:40",
+  "text": "Next version 'vmix' is coded, tested and signed. Its memory first reads real past frames, then also frames the model drew itself. Its cache of drawn frames had to be redrawn one frame at a time (drawing 8 at once changed the numbers slightly); the redraw matches exactly and finishes around 07:00. Meanwhile the big GPU trains the matching comparison version. Speed: merging the fine-tuning weights made frames ~2x faster (1.6 s at 25 steps, 0.3 s at 4 steps; goal 0.1 s).",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "28 Nov, 03:30",
+  "text": "Private-noise version stopped at 12k under the pre-agreed rule (two safety misses in a row): car accuracy and the picture difference to the key were over their limits at 8k and 12k (mostly a constant offset, not growing drift). Smoothness at 12k was its best (15% fewer car jumps and 7% less wobble than A; the bar is 9.4% on both), but it did not improve at every check. The next design's first test also missed, so the council is designing round 2.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "28 Nov, 03:10",
+  "text": "Private-noise version at 8k (the first check that counts): car jumps are 10% below A, but wobble is level with A, and car accuracy and drift both crossed their safety limits, with more fake cars lingering (18 vs 4 per drive). One more safety miss at 12k stops this version. The next design (memory that reads the finished picture of past frames) is coded and passing its first tests.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/vpriv_8k.png"
+ },
+ {
+  "when": "28 Nov, 02:30",
+  "text": "First look at the private-noise version (2k steps, look-only): it is already a bit LESS jumpy than A on car jumps (-9%) and 27% less jumpy than its own memory-off version, where the first live model was 62% jumpier than A at the same point. The catch: car accuracy is near its limit and more fake cars linger. The checks that count start at 8k.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/vpriv_2k.png",
+  "video": "videos/scene-0396_vpriv2k.mp4"
+ },
+ {
+  "when": "28 Nov, 00:54",
+  "text": "The private-noise version started training after all tests passed and Astra signed the launch code (on the sixth review; each earlier one found a real hole). It trains to 12k, pauses while 12k is scored, and continues to 16k only if the safety bars allow.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "28 Nov, 00:25",
+  "text": "The first live video model finished 16,000 steps: it was jumpier than A at every check (16k: +58% car jumps, +15% wobble), so it did not pass. Car accuracy stayed just inside its limit and drift was near zero. That triggers the fix agreed in advance: train it again with private noise for every frame.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/vlive_2k_16k.png",
+  "video": "videos/scene-0396_vlive16k.mp4"
+ },
+ {
+  "when": "27 Nov, 06:55",
+  "text": "Change of plan: we were spending most GPU time on drawing and grading test videos and too little on training (training was about 13%). Now: ONE memory version trained long (about 20k steps) next to a no-memory version of the same length, quick checks every 5k steps with a side-by-side video, and one full exam at the end. The two AI reviewers pick which version. The car map is parked, not dead: it only ever got 1-2k steps.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "27 Nov, 06:45",
+  "text": "Memory version C (trained partly on its own output) is the best so far on the practice drives: 12-19% fewer car jumps, 9-11% less wobble, car placement and drift fine. Its only weak point is a few lingering fake cars (+4 to +6 per drive; B had +8 to +14), which we will deal with later. The reviewers now pick the one version to train long.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/selfprev_fix.jpg",
+  "video": "videos/scene-0396_fix15k.mp4"
+ },
+ {
+  "when": "27 Nov, 06:30",
+  "text": "Plan for today: the jumpy video comes first. The memory versions are being judged on 30 test drives (verdict aimed for midday). Version B cuts jumps by about 10-20% but leaves fake cars lingering, so it fails the safety checks; version C is being scored. The car map is closed. The two AI reviewers are planning the next video step (e.g. a model that draws several frames together) in case B and C are not enough.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "27 Nov, 04:56",
+  "text": "Car map, last try (map fed in at four depths): it now does use the map (car-area error 3-4% lower with the right map), but the right map beats a wrong one on only 2/3 of frames; the plan needed 3/4. Per the rule both reviewers signed beforehand, the car-map track is closed. The final model will be E3 plus the best memory version.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/bevbox_diag.jpg"
+ },
+ {
+  "when": "27 Nov, 03:55",
+  "text": "Car map, second design: still not using the map enough. With the right map vs a wrong map, the model's guess at car areas is better only 54-59% of the time (needed 75%). Early stop per plan; the reviewers decide whether to try the last named fallback.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "27 Nov, 01:55",
+  "text": "Steady video, first verdict on 30 test drives: the no-training trick (start each frame from the last one) cuts car flicker by 23% but places cars worse (0.26 vs 0.32), drifts over 15 s and leaves lingering phantom cars (13.7 vs 5.1 per drive). It fails the plan's checks, so it is not used. Next: the three trained memory versions.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/video_drift.jpg"
+ },
+ {
+  "when": "26 Nov, 22:45",
+  "text": "Car map redesign signed by both AI reviewers: feed the car boxes straight into the model's first layer, reward getting the car pixels right, and hide the cameras half the time early on so the model has to use the map. Two bugs fixed first: detector car angles were mirrored, and the detector used lidar-based car positions (now camera calibration only).",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 21:45",
+  "text": "Car map re-tested with the bug fixed: the map now changes the picture, but the right map and a wrong map change it the same way (car score 0.315 vs 0.323; base model 0.318). So the add-on still does not use where the cars are. Early stop, valid this time; the two AI reviewers are redesigning it.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 21:40",
+  "text": "Correction: the 'car map is ignored' result was our bug, caught by the hourly AI review. The drawing script gave the car map to only the first of 25 drawing steps. Fixed; the halfway car-map test is being re-run. The steady-video scorer was also fixed to weight every drive equally before anything is ranked.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 19:50",
+  "text": "Car map halfway check: the model ignores the map. With the right map, a wrong map, or no map, the pictures come out almost the same (car score 0.325 vs 0.321 vs 0.318). The plan's early stop fired for both versions; the design goes back to the two AI reviewers with a diagnosis.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 18:40",
+  "text": "Car map check: the borrowed car detector is better on drives it was trained on (finds 85% of cars vs 72% on unseen drives). So the training car maps were roughened (drop some boxes, nudge some, add a few fake ones, by distance) until they match unseen drives: 94/79/51% found near/mid/far vs 95/79/51%. Car map runs X1 and X2 submitted; memory test rollouts started.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 17:15",
+  "text": "Added the plan from here: one base model (E3), two add-ons (memory for steady video, a car map for car placement), each with a pass test and rough times. Aim: a final model checked on 24 untouched drives by about 28 Nov.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 17:10",
+  "text": "Two research plans signed off by both AI reviewers: steadier video (feed the model its previous frame, judged on edge-car flicker) and a car map (draw a camera-only 3D detector's boxes into the chase view so cars land in the right place). Both start from E3 and run in parallel.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 15:35",
+  "text": "Where do the cars go wrong? A separate camera-only 3D detector (BEVFormer) finds the cars almost as well as the true labels do (0.42 vs 0.46 with the same box method), while our renderer reaches 42% of what it could. So the cameras do contain the positions; our model loses them on the way. Feeding the renderer the detector's 3D view is the next idea for placement.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/bev.jpg"
+ },
+ {
+  "when": "26 Nov, 13:40",
+  "text": "10,000-step scores: a quarter of the data (E3, car score 0.32) does as well as all of it (E1, 0.29), so more data would not help yet. The perfect game picture through the same image compression scores 0.76, so we are at about 42% of what the judge can measure.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/unseen_drives_A.jpg"
+ },
+ {
+  "when": "26 Nov, 11:25",
+  "text": "First scores at 5,000 steps on 30 unseen drives. Starting from plain Stable Diffusion (E2) places almost no cars correctly (car score 0.04), so we stopped it. A quarter of the data (E3) already scores 0.29, a bit lower than on its own training drives (0.36). E1 is still being scored.",
+  "tags": [
+   "image"
+  ],
+  "img": "site/img/step5000_scene-0915.jpg"
+ },
+ {
+  "when": "26 Nov, 11:10",
+  "text": "Next experiment planned: steadier video. Two AI reviewers agreed a plan after five rounds: feed the model its previous frame, compared against free tricks, judged on edge-car flicker without losing placement.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 09:55",
+  "text": "First pictures at 2,500 steps. Starting from our trained model (E1), the drawings already match the game view closely: road shape, crossings, rows of parked cars, trucks ahead. Plain Stable Diffusion (E2) invents cones and misplaces cars. Fed another street's cameras, E1 draws a different street, so it reads the cameras.",
+  "tags": [
+   "image"
+  ],
+  "img": "site/img/step2500_scene-0915.jpg"
+ },
+ {
+  "when": "26 Nov, 08:42",
+  "text": "Three experiments started: our trained model vs plain Stable Diffusion as the starting point, and all drives vs a quarter of them.",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "26 Nov, 08:30",
+  "text": "12,111 game pictures rendered from the chase camera (9,587 for training, 2,524 from drives the model never sees). Two cluster machines froze the simulator on every drive; we stopped using them.",
+  "tags": [
+   "other"
+  ],
+  "img": "figs/tpv_preview.jpg"
+ },
+ {
+  "when": "26 Nov, 07:00",
+  "text": "New direction. Our answer keys were always messy, and the model copied the mess. Now the answer is a game render of the exact same moment, seen from behind our car.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/sim_metadrive_drone.jpg"
+ },
+ {
+  "when": "26 Nov, 04:15",
+  "text": "The Stable Diffusion renderer finished 40,000 steps on the old, messy keys: photo-like streets, but car placement stopped improving after 20,000 steps.",
+  "tags": [
+   "image"
+  ],
+  "img": "figs/sd40k_final.jpg"
+ },
+ {
+  "when": "25 Nov, 23:25",
+  "text": "Stable Diffusion at 20,000 steps beats 10,000: sharper buildings, fewer dark speckles, more cars inside their true outlines.",
+  "img": "figs/sd10k_vs_20k.jpg",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "25 Nov, 19:10",
+  "text": "Compared 'trust masks' (only learn from parts of the answer picture a camera really saw), after catching a bug by looking at the pictures. With them, the model stops copying the black hole behind our car.",
+  "img": "figs/trust_masks.jpg",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "25 Nov, 17:25",
+  "text": "Started a simulator track: the MetaDrive simulator replays real nuScenes drives, so its answer pictures are perfect (every car known). Replay works. Decided with the owner that a game-like look is fine as long as the cars are in the right places.",
+  "img": "figs/sim_scenarionet.jpg",
+  "tags": [
+   "other"
+  ]
+ },
+ {
+  "when": "25 Nov, 17:05",
+  "text": "First Stable Diffusion 1.5 renderer, at 5,000 training steps: photo-like streets, trees, kerbs and trucks roughly where the answer picture has them.",
+  "img": "figs/sd5k.jpg",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "25 Nov, 08:15",
+  "text": "Moved the drone camera lower and closer: the splatting answer pictures get far cleaner (fewer floating blobs, sharper cars and buildings).",
+  "img": "figs/splat_high_vs_low.jpg",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "25 Nov, 06:40",
+  "text": "The project goes multi-day. The code is now public on GitHub. Two rules: cameras only when the model runs (no lidar), and a stretch goal of working from six phone photos taken on a street.",
+  "tags": [
+   "other"
+  ]
+ },
+ {
+  "when": "25 Nov, 00:55",
+  "text": "Made much better answer pictures with Gaussian splatting (a 3D rebuild of each drive): complete streets with parked cars and lane paint, far fewer holes than the lidar-based ones.",
+  "img": "figs/splat_vs_lidar.jpg",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "24 Nov, 23:15",
+  "text": "First model trained on 340 drives. On streets it has never seen it now draws real road structure (lane lines, kerbs, trees roughly in the right places), still blurry.",
+  "img": "figs/full_a_sheet.jpg",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "24 Nov, 18:30",
+  "text": "First tiny model, trained on 8 drives: it learns those 8 by heart but draws grey blur on streets it has never seen. It needs far more data, so the full dataset (850 drives) started downloading.",
+  "img": "figs/stage45_sheet.jpg",
+  "tags": [
+   "image"
+  ]
+ },
+ {
+  "when": "24 Nov, 17:15",
+  "text": "Day 1. Started building a home-made Tesla Reality View: six car cameras in, a drone-style chase view of our own car out. Using nuScenes, a public self-driving dataset with six cameras on every car, and a university GPU cluster. Wrote the data tools and a first small model.",
+  "img": "figs/cameras.jpg",
+  "tags": [
+   "other"
+  ]
+ }
+]

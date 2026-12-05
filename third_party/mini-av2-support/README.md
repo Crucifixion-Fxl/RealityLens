@@ -1,0 +1,1 @@
+AV2 log loading, pose transforms and ego-car sprite utilities used by the mini pipeline. Extracted from https://github.com/niconielsen32/open-reality-view at cc9fc1d8308c6a20b905f36d86b42f77a170573f. The category list comes from rv/splat/oracle.py. See LICENSE and THIRD_PARTY.md for upstream notices.

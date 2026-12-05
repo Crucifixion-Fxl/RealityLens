@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Reality View</title>
+<meta name="description" content="A home-made Tesla Reality View: six real car cameras in, a game-style view from behind the car out. Follow the training as it happens.">
+<style>
+:root {
+  --bg: #fcfcfb; --surface: #ffffff; --line: #e6e5e0; --ink: #1d1d1b; --ink-2: #55554f; --ink-3: #8a8980;
+  --accent: #2a78d6; --chip-run: #e8f1fc; --chip-done: #efeee9;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --grid: #ecebe6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141413; --surface: #1a1a19; --line: #2e2e2b; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86;
+    --accent: #5598e7; --chip-run: #1d2f45; --chip-done: #262624;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --grid: #2a2a27;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141413; --surface: #1a1a19; --line: #2e2e2b; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86;
+  --accent: #5598e7; --chip-run: #1d2f45; --chip-done: #262624;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --grid: #2a2a27;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 44px 0 12px; }
+p { margin: 8px 0; color: var(--ink-2); }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.lead { font-size: 18px; color: var(--ink-2); max-width: 720px; }
+.hero { margin: 20px 0 0; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 6px; }
+.panel { position: relative; }
+.panel img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.tag { position: absolute; left: 8px; top: 8px; background: rgba(20,20,19,.78); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.tag.e1 { background: var(--s1); }
+.arrow { color: var(--ink-3); font-size: 18px; }
+.hero figcaption { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 4px; }
+.pill { font-size: 12px; color: var(--ink-2); background: var(--chip-done); border-radius: 999px; padding: 2px 10px; }
+@media (max-width: 560px) { .hero { grid-template-columns: 1fr; } .arrow { display: none; } }
+.meta { font-size: 13px; color: var(--ink-3); margin-top: 12px; display: flex; gap: 16px; flex-wrap: wrap; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.stages { display: grid; gap: 8px; margin-top: 8px; }
+.stage { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; }
+.stage .n { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; color: var(--ink-2); background: var(--chip-done); }
+.chip.run { background: var(--chip-run); color: var(--accent); font-weight: 600; }
+.stage.now { border-color: var(--accent); }
+.runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.run h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.run p { font-size: 14px; margin: 4px 0; }
+.bar { height: 6px; background: var(--grid); border-radius: 3px; margin: 12px 0 6px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--ink-3); border-radius: 3px; }
+.small { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chart { position: relative; margin-top: 12px; }
+.chart svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--ink); box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink-3); font-weight: 500; font-size: 13px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.tabs button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.pic { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-top: 8px; }
+.pic img { display: block; min-width: 900px; width: 100%; height: auto; }
+.cols { font-size: 13px; color: var(--ink-3); margin-top: 8px; }
+.news { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.news li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.news .when { color: var(--ink-3); font-size: 13px; padding-top: 2px; }
+.news p { margin: 0; }
+details summary { cursor: pointer; color: var(--ink-3); font-size: 13px; margin-top: 8px; }
+.empty { color: var(--ink-3); font-size: 14px; padding: 12px 0; }
+footer { margin-top: 56px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 560px) { .news li { grid-template-columns: 1fr; gap: 2px; } h1 { font-size: 26px; } }
+/*PLANCSS*/.treewrap { margin-top: 12px; padding: 12px; overflow-x: auto; }
+.tree { display: block; width: 100%; min-width: 600px; height: auto; font-family: inherit; }
+/*/PLANCSS*/
+
+/*NOWCSS*/.now { border: 2px solid var(--accent); border-radius: 14px; padding: 20px; margin-top: 20px; background: var(--surface); }
+.now h2 { margin: 0 0 4px; }
+.now .goal { font-size: 20px; font-weight: 700; margin: 0 0 16px; color: var(--ink); }
+.now h3 { font-size: 14px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 22px 0 10px; }
+.race { display: grid; gap: 14px; }
+.lane { display: grid; grid-template-columns: 150px 1fr 120px; gap: 12px; align-items: center; }
+.lane .who b { display: block; font-size: 15px; } .lane .who span { font-size: 12px; color: var(--ink-3); }
+.track { position: relative; height: 26px; background: var(--grid); border-radius: 13px; overflow: visible; }
+.track .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 13px; }
+.track .mark { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--ink-3); opacity: .55; }
+.track .mark.check { background: var(--ink-2); opacity: .9; width: 3px; }
+.lane .num { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--ink-2); text-align: right; }
+.axis { position: relative; height: 18px; margin-left: 162px; margin-right: 132px; font-size: 11px; color: var(--ink-3); }
+.axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.legend2 { font-size: 12px; color: var(--ink-3); margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+.legend2 i { display: inline-block; width: 3px; height: 12px; background: var(--ink-2); vertical-align: -2px; margin-right: 5px; }
+.legend2 i.r { background: var(--ink-3); opacity: .55; width: 2px; }
+.cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.cmpbox { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.cmpbox .t { font-weight: 600; font-size: 15px; } .cmpbox .h { font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+.hb { display: grid; grid-template-columns: 74px 1fr 46px; gap: 8px; align-items: center; font-size: 13px; margin: 5px 0; }
+.hb .b { height: 14px; border-radius: 7px; }
+.hb .v { font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
+.verdict { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.verdict.good { background: var(--chip-run); color: var(--accent); }
+.verdict.bad { background: var(--chip-done); color: var(--s2); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.stepc { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
+.stepc b { display: block; font-size: 14px; color: var(--ink); margin: 4px 0 2px; }
+.stepc.st-now { border: 2px solid var(--accent); }
+.stepc .st { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+.stepc.st-now .st { color: var(--accent); }
+.stepc.st-done { opacity: .7; }
+@media (max-width: 560px) { .lane { grid-template-columns: 1fr; } .axis { margin: 0; } }
+.vids { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.vids figure { margin: 0; }
+.vids video { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; }
+.vids figcaption { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+/*/NOWCSS*/
+</style>
+</head>
+<body>
+<main>
+  <h1>Mini Reality View</h1>
+  <p class="lead">A home-made Tesla "Reality View": six real car cameras in, a game-style view from behind the car out.
+  Follow the training live.</p>
+  <figure class="hero" id="hero"></figure>
+  <div class="meta"><span id="updated"></span><a href="https://github.com/TarunTomar122/mini-reality-view">Code on GitHub</a><a href="https://github.com/TarunTomar122/mini-reality-view/blob/main/docs/results.md">Full write-up</a><a href="https://github.com/TarunTomar122/mini-reality-view/blob/main/PROGRESS.md">Lab notes</a></div>
+
+<!--NOW-->
+  <section class="now" id="now">
+    <h2>Right now</h2>
+    <p class="goal">Goal: a smooth video that can run LIVE (frame by frame, never looking ahead), with cars in the right place.</p>
+    <p><b>Change of plan (28 Nov):</b> we are switching to a real pretrained video model. Bolting small time layers onto the frozen image model did not work well enough: with shared noise it got jumpier than A, and with private noise it got smoother but placed cars worse and left fake cars lingering, so the agreed rule stopped it. Those layers only compare the same pixel across frames, while everything in a driving view moves, and they had to learn motion from scratch. Next: an open video model of about 1.3 to 2 billion parameters that already knows how things move (for example Wan 2.1 1.3B, LTX-Video 2B or Cosmos-Predict2 2B), fed with our six cameras and made live and fast. A research council is choosing which one and how. A stays as the single-frame reference.</p>
+
+    <h3>Closed: the memory version (one past frame) vs A</h3>
+    <div class="race" id="race"></div>
+    <div class="axis" id="axis"></div>
+    <div class="legend2"><span><i></i>check + new video here</span><span><i class="r"></i>C re-draws its own practice drives</span></div>
+
+    <h3 id="cmpTitle">Memory version vs no memory (closed)</h3>
+    <div class="cmp" id="cmp"></div>
+
+    <h3>Steps</h3>
+    <div class="steps" id="steps"></div>
+
+    <h3>Live model, all checks (noise mix 0.95)</h3>
+    <img src="figs/vlive_2k_16k.png" alt="Live video model vs A at 2k to 16k: jumpier than A at every check; car accuracy and drift fine" style="max-width:100%;border:1px solid var(--line);border-radius:8px">
+    <p class="small">Bars above zero = jumpier than A. The pass line is 9.4% less jumpy than A (blue). 2k / 4k were look-only; 8k, 12k and 16k counted: no pass on smoothness at any of them, Car accuracy stayed just inside its limit (16k: 0.435 vs A 0.446, allowed down to 0.416, but the error margin reaches below the limit) and it found slightly fewer real cars; drift was near zero (+0.002, limit +0.03). Dropping any one drive does not change the verdict.</p>
+
+    <h3>New video model: first check (Wan 2.1 compressor round trip)</h3>
+    <img src="figs/s0a_wan_vae_roundtrip.png" alt="Answer key vs Wan compressor round trip (whole drive and per frame): cars and people survive" style="max-width:100%;border:1px solid var(--line);border-radius:8px">
+    <p class="small">Left: the answer key. Middle and right: the same frames squeezed through Wan's video compressor and back. Car score against the key 0.79-0.83 (the old image model's compressor: 0.75), so the new model's compressor does not lose the cars.</p>
+
+    <h3>Private-noise version at 8k (first check that counts)</h3>
+    <img src="figs/vpriv_8k.png" alt="8k: car jumps 10% below A, wobble level with A; car accuracy and drift crossed their limits; 18 lingering fake cars per drive" style="max-width:100%;border:1px solid var(--line);border-radius:8px">
+    <p class="small">Not a pass: wobble did not improve, and car accuracy and drift crossed their safety limits. One more safety miss at 12k stops this version.</p>
+
+    <h3>Private-noise version: first look (2k, look-only)</h3>
+    <img src="figs/vpriv_2k.png" alt="2k check: private-noise version is less jumpy than A on car jumps and much less than the first live model at 2k" style="max-width:100%;border:1px solid var(--line);border-radius:8px">
+    <p class="small">Blue = private-noise version at 2k, grey = the first live model at 2k. Below zero = smoother. Look-only: the bars that count start at 8k. Car accuracy is near its limit (0.417 vs A 0.446; allowed down to 0.416) and more fake cars linger (12 vs 4 per drive).</p>
+
+    <h3>Watch it: private-noise version at 2k (look-only)</h3>
+    <div class="vids">
+      <figure><video src="videos/scene-0396_vpriv2k.mp4" controls muted loop playsinline preload="metadata"></video>
+        <figcaption>Panels: game answer key | A (no memory) | A with memory off at noise 0.95 | private-noise version at 2k.</figcaption></figure>
+      <figure><video src="videos/scene-0234_vpriv2k.mp4" controls muted loop playsinline preload="metadata"></video>
+        <figcaption>Turn past parked cars, same panels.</figcaption></figure>
+    </div>
+
+    <h3>Watch it (first live model at 16k)</h3>
+    <div class="vids">
+      <figure><video src="videos/scene-0396_vlive16k.mp4" controls muted loop playsinline preload="metadata"></video>
+        <figcaption>Road lined with parked cars. Panels: game answer key | A (no memory) | A with memory off at the same noise | live model at 16k. The live model's cars come out paler and it drops the person on the left; look for flicker between frames.</figcaption></figure>
+      <figure><video src="videos/scene-0234_vlive16k.mp4" controls muted loop playsinline preload="metadata"></video>
+        <figcaption>Turn past parked cars, same panels.</figcaption></figure>
+    </div>
+    <p class="small">Parked for now: the car map (placing cars more exactly). It only ever got 1,000-2,000 training steps, so it is not ruled out.</p>
+  </section>
+<!--/NOW-->
+
+  <h2>Where we are</h2>
+  <div class="stages">
+    <div class="card stage"><span class="n">1</span><span>Answer keys from real data, small renderer</span><span class="chip">done</span></div>
+    <div class="card stage"><span class="n">2</span><span>Start from Stable Diffusion: photo-like but messy</span><span class="chip">done</span></div>
+    <div class="card stage"><span class="n">3</span><span>Practise in a simulator first: a head start only</span><span class="chip">done</span></div>
+    <div class="card stage"><span class="n">4</span><span>Real cameras in, game-style chase view out (base model E3)</span><span class="chip">done</span></div>
+    <div class="card stage"><span class="n">5</span><span>Smooth video with a one-frame memory: smoother, but drifted (closed)</span><span class="chip">done</span></div>
+    <div class="card stage"><span class="n">6</span><span>Live video by bolting time layers onto the frozen image model (closed)</span><span class="chip">done</span></div>
+    <div class="card stage now"><span class="n">7</span><span><b>Switch to a pretrained video model (~1.3-2B), live and camera-conditioned</b></span><span class="chip run">plan signed · checks running</span></div>
+  </div>
+
+  <!--PLAN-->
+  <h2>The plan from here</h2>
+  <div class="card treewrap"><svg class="tree" viewBox="0 0 880 150" role="img" aria-label="Plan: image-model video attempts closed; pick a pretrained video model; feed it our cameras and make it causal; then make it fast">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-3)"/></marker></defs>
+  <rect x="10" y="30" width="190" height="70" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="105" y="58" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Live model v1</text>
+  <text x="105" y="78" text-anchor="middle" font-size="12" fill="var(--ink-3)">v1 + private noise: closed</text>
+  <path d="M200 65 H228" stroke="var(--ink-3)" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="232" y="30" width="190" height="70" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="327" y="58" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Wan 2.1 (1.3B) chosen</text>
+  <text x="327" y="78" text-anchor="middle" font-size="12" fill="var(--ink-3)">first checks running · now</text>
+  <path d="M422 65 H450" stroke="var(--ink-3)" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="454" y="30" width="190" height="70" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="549" y="58" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Feed it our cameras</text>
+  <text x="549" y="78" text-anchor="middle" font-size="12" fill="var(--ink-3)">then make it causal</text>
+  <path d="M644 65 H672" stroke="var(--ink-3)" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="676" y="30" width="194" height="70" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="773" y="58" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Make it fast</text>
+  <text x="773" y="78" text-anchor="middle" font-size="12" fill="var(--ink-3)">now 1.6 s/frame (0.3 s at 4 steps) · goal 0.1 s</text>
+  <text x="440" y="125" text-anchor="middle" font-size="12" fill="var(--ink-3)">bars from 8k: &gt;9.4% smoother than A, cars within 0.03 of A, drift &lt;= +0.03 · two misses in a row stop</text>
+  </svg></div>
+<!--/PLAN-->
+  <h2>Latest news</h2>
+  <p class="small">The last six updates. Everything older is in the <a href="https://github.com/TarunTomar122/mini-reality-view/blob/main/PROGRESS.md">lab notes</a>.</p>
+  <ul class="news" id="news"></ul>
+
+  <footer>Data: nuScenes (free for non-commercial use); simulator: MetaDrive; renderer: Stable Diffusion 1.5 with our camera
+  adapter. A non-commercial learning project. Page rebuilt from the training logs with <code>scripts/build_site.py</code>.</footer>
+</main>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-GB");
+$("updated").textContent = "Updated " + D.updated;
+if (D.hero) $("hero").innerHTML = [[D.hero.cam, "real camera", ""], [D.hero.key, "answer", ""], [D.hero.e1, "our model", "e1"]]
+  .map(([src, t, c]) => `<div class="panel"><img src="${src}" alt="${t}"><span class="tag ${c}">${t}</span></div>`).join('<span class="arrow" aria-hidden="true">→</span>')
+  + `<figcaption><span class="pill">unseen drive</span><span class="pill">step ${fmt(D.hero.step)}</span></figcaption>`; else $("hero").remove();
+
+
+// right now: the long bet
+(function () {
+  const L = D.long; if (!L) return;
+  const pct = s => Math.max(0, Math.min(100, (s - L.start) / (L.target - L.start) * 100));
+  const marks = L.checks.map(s => `<span class="mark check" style="left:${pct(s)}%"></span>`).join("") +
+                L.refresh.map(s => `<span class="mark" style="left:${pct(s)}%"></span>`).join("");
+  const lane = (arm, name, sub, col) => { const s = L.step[arm] || L.start;
+    return `<div class="lane"><div class="who"><b>${name}</b><span>${sub}</span></div>
+      <div class="track"><div class="fill" style="width:${pct(s)}%;background:${col}"></div>${marks}</div>
+      <div class="num">${fmt(s)} / ${fmt(L.target)}</div></div>`; };
+  $("race").innerHTML = lane("C", "C: with memory", "learns from its own mistakes", "var(--accent)") +
+                        lane("A", "A: no memory", "same training, for comparison", "var(--ink-3)");
+  $("axis").innerHTML = [L.start, ...L.checks].map(s => `<span style="left:${pct(s)}%">${s / 1000}k</span>`).join("");
+  const R = L.results[L.results.length - 1];
+  $("cmpTitle").textContent = "How C compares with no memory, " + R.label;
+  const box = (title, hint, key, unit, goodWord, badWord, fixLater, higher) => {
+    const a = R[key].A, c = R[key].C, mx = Math.max(a, c) * 1.1;
+    const ch = (c - a) / a * 100, better = higher ? c > a : c < a;
+    const word = better ? `${Math.abs(ch).toFixed(0)}% ${goodWord}` : (fixLater ? `${(c / a).toFixed(1)}x ${badWord} (fix later)` : `${Math.abs(ch).toFixed(0)}% ${badWord}`);
+    const bar = (lab, v, col) => `<div class="hb"><span>${lab}</span><div class="b" style="width:${v / mx * 100}%;background:${col}"></div><span class="v">${unit(v)}</span></div>`;
+    return `<div class="cmpbox"><div class="t">${title}</div><div class="h">${hint}</div>
+      ${bar("no memory", a, "var(--ink-3)")}${bar("C memory", c, better ? "var(--accent)" : "var(--s2)")}
+      <span class="verdict ${better ? "good" : "bad"}">${word}</span></div>`; };
+  $("cmp").innerHTML =
+    box("Car jumps", "how much a car changes between frames (lower is better)", "jumps", v => v.toFixed(3), "fewer", "more") +
+    box("Wobble", "picture shake on cars at the edges (lower is better)", "wobble", v => v.toFixed(1), "less", "more") +
+    box("Lingering fake cars", "per drive, staying 0.5 s or more (lower is better)", "fake", v => v.toFixed(1), "fewer", "more", true) +
+    box("Car accuracy", "cars in the right place vs the answer key (higher is better)", "car", v => v.toFixed(3), "better", "worse", false, true);
+  $("steps").innerHTML = L.timeline.map(([st, t, d]) =>
+    `<div class="stepc st-${st}"><span class="st">${st}</span><b>${t}</b>${d}</div>`).join("");
+})();
+
+$("news").innerHTML = D.news.slice(0, 6).map(n => `<li><span class="when">${n.when}</span><p>${n.text}${n.video ? ` <a href="${n.video}">Watch the video</a>` : ""}${n.img ? `<img src="${n.img}" alt="" style="display:block;width:100%;border-radius:6px;margin-top:8px">` : ""}</p></li>`).join("");
+</script>
+</body>
+</html>

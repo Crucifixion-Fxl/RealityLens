@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "realitylens"
+version = "0.4.0"
+description = "Real-Time 33 FPS Native 832x480 Driving World Model on a Single RTX 4090"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Crucifixion-Fxl" }]
+keywords = ["world-model", "autonomous-driving", "real-time", "diffusion", "gaussian-splatting", "fp8"]
+
+[tool.setuptools.packages.find]
+include = ["realitylens*"]

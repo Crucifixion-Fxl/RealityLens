@@ -1,0 +1,179 @@
+{
+ "start": 4000,
+ "target": 20000,
+ "checks": [
+  5000,
+  10000,
+  15000,
+  20000
+ ],
+ "refresh": [
+  8000,
+  12000,
+  16000
+ ],
+ "results": [
+  {
+   "step": 4000,
+   "label": "before the long run (4k steps, 6 practice drives)",
+   "jumps": {
+    "A": 0.109,
+    "C": 0.088
+   },
+   "wobble": {
+    "A": 32.0,
+    "C": 29.0
+   },
+   "fake": {
+    "A": 4.3,
+    "C": 8.8
+   },
+   "car": {
+    "A": 0.463,
+    "C": 0.448
+   }
+  },
+  {
+   "step": 5000,
+   "label": "at 5k steps (6 practice drives)",
+   "jumps": {
+    "A": 0.1039,
+    "C": 0.0929
+   },
+   "wobble": {
+    "A": 30.81,
+    "C": 29.56
+   },
+   "fake": {
+    "A": 4.25,
+    "C": 9.25
+   },
+   "car": {
+    "A": 0.448,
+    "C": 0.441
+   }
+  },
+  {
+   "step": 10000,
+   "label": "at 10k steps (6 practice drives)",
+   "jumps": {
+    "A": 0.0955,
+    "C": 0.0849
+   },
+   "wobble": {
+    "A": 28.84,
+    "C": 26.87
+   },
+   "fake": {
+    "A": 4.67,
+    "C": 15.25
+   },
+   "car": {
+    "A": 0.454,
+    "C": 0.383
+   }
+  },
+  {
+   "step": 15000,
+   "label": "old recipe at 15k (stopped: drift)",
+   "jumps": {
+    "A": 0.1386,
+    "C": 0.0822
+   },
+   "wobble": {
+    "A": 31.71,
+    "C": 30.08
+   },
+   "fake": {
+    "A": 5.08,
+    "C": 24.5
+   },
+   "car": {
+    "A": 0.43,
+    "C": 0.332
+   }
+  },
+  {
+   "step": 10000,
+   "label": "fix 2 at 10k (6 practice drives)",
+   "jumps": {
+    "A": 0.1063,
+    "C": 0.0925
+   },
+   "wobble": {
+    "A": 29.98,
+    "C": 27.62
+   },
+   "fake": {
+    "A": 4.67,
+    "C": 11.9
+   },
+   "car": {
+    "A": 0.454,
+    "C": 0.416
+   }
+  },
+  {
+   "step": 15000,
+   "label": "fix 2 at 15k (6 practice drives)",
+   "jumps": {
+    "A": 0.1074,
+    "C": 0.0831
+   },
+   "wobble": {
+    "A": 32.3,
+    "C": 28.23
+   },
+   "fake": {
+    "A": 5.08,
+    "C": 13.08
+   },
+   "car": {
+    "A": 0.43,
+    "C": 0.394
+   }
+  }
+ ],
+ "timeline": [
+  [
+   "done",
+   "Memory approach (one past frame) closed",
+   "smoother than A at every check, but drift and car mistakes grew with training; no checkpoint passed all three bars (best: 12k, 8.6% smoother vs 9.4% bar)"
+  ],
+  [
+   "done",
+   "Council design: a LIVE video model",
+   "frozen A + small time layers that look back 4 frames and never ahead (Astra + Fable agreed; Neon guards)"
+  ],
+  [
+   "done",
+   "Final checks + noise mix",
+   "all tests passed; noise mix 0.95 chosen by the pre-agreed rule (0.5 / 0.8 / 0.9 made A too jumpy)"
+  ],
+  [
+   "done",
+   "Trained the live model (16k steps)",
+   "jumpier than A at every check (16k: +58% car jumps, +15% wobble) -> no pass; car accuracy just inside its limit, drift near zero"
+  ],
+  [
+   "done",
+   "Private-noise version (stopped at 12k)",
+   "best smoothness at 12k (-15% car jumps, -7% wobble vs A; bar 9.4%) but car accuracy and the picture offset over their limits at 8k and 12k -> stopped by the agreed rule"
+  ],
+  [
+   "done",
+   "vmix (image model + memory of its own frames): not run",
+   "coded and tested, but stopped before training by the switch to a pretrained video model"
+  ],
+  [
+   "now",
+   "Switch to a pretrained video model",
+   "open model of ~1.3-2B parameters (e.g. Wan 2.1 1.3B, LTX-Video 2B, Cosmos-Predict2 2B); council choosing; then condition on our cameras, make it causal and fast"
+  ],
+  [
+   "later",
+   "Make it fast enough to be live",
+   "now 1.6 s per frame at 25 steps, 0.3 s at 4 steps (LoRA merged) on a small GPU; target 0.1 s"
+  ]
+ ]
+}

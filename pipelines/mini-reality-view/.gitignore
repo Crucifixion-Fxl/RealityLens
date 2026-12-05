@@ -1,0 +1,12 @@
+.cache/
+.config/
+.nv/
+/deps/
+/df/
+/models/
+raster/build/
+raster/*.egg-info/
+raster/dist/
+*.pt
+*.npz
+*.npy
