@@ -61,3 +61,16 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
   - Encoder alignment (`val_cos_keep`): `0.9904` → **`0.9933`** (`val_mae_keep`: `0.0702` → **`0.0583`**)
   - Native `832×480` Decoder PSNR: `28.20 dB` → **`28.97 dB`**, `val_lap_pred`: `373.5` → **`465.7`**
   - `640×368 → 832×480` SR Sharpness: Bilinear `112.5` → **SR-832 PatchGAN `366.9` (`3.26×` sharper!)**, `val_percep`: `0.1994` → **`0.1803`**
+
+---
+
+## Milestone 5 · 45-Block Rank-64 2-Step SR-832 Distillation & Stage-2 Joint Adversarial Refinement
+
+- **Key Changes** (`scripts/train/04_distill_2step_sr832.py`, `scripts/train/05_joint_refine_v4.py`):
+  - Head-to-head ablation proved `640×368` 2-step + `SR-832` (`32.9–33.0 FPS`) strictly outperforms native `832×480` 1-step (`32.3 FPS`) on moving cars, murals, and occlusion inpainting at identical runtime cost
+  - Stage 3 (`04_distill_2step_sr832.py`): End-to-end 2-step (`1000 → 522`) Rank-64 LoRA across all 45 blocks (30 Base + 15 VACE, `95.85M` params, merges into FP8 with **`0.00 ms`** extra latency) with 50% RePaint prefix pinning
+  - Stage 4 (`05_joint_refine_v4.py`): Jointly fine-tuned 45-block DiT LoRA + `ResidualSRHead` + final decoder layers on live 2-step student latents to close the 3-step→2-step latent distribution gap
+- **Measured Impact**:
+  - `val_lat_cos`: `0.8923` → **`0.9247`** (`val_lat_l1`: `0.2383` → **`0.1943`**)
+  - `val_percep_vs_teacher`: `0.3263` → **`0.2843`**; `psnr_vs_offline` on Miami: **`18.55 dB`** (raw)
+  - Completely eliminated `v3` ego-car side-mirror and rear-bumper artifacts
