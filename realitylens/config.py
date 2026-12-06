@@ -10,6 +10,11 @@ from typing import Literal
 class FrontendConfig:
     """Configuration for the 7-camera DrivingForward + PBR EgoCar frontend."""
     wh: tuple[int, int] = (640, 368)
+    view: Literal["aerial", "tpv"] = "aerial"
+    cam_back: float | None = None
+    cam_up: float | None = None
+    cam_pitch: float | None = None
+    cam_hfov: float | None = None
     fp16: bool = True
     use_cuda_graphs: bool = True
     compile_net: bool = True

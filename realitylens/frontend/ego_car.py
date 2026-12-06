@@ -50,7 +50,7 @@ class LiveSkyEnv:
         else:
             self._ema.mul_(0.75).add_(pano, alpha=0.25)
         self.filled = self._ema
-        road_strip = rgb_7[:5, :, int(h_in * 0.68):int(h_in * 0.86), int(rgb_7.shape[3] * 0.25):int(rgb_7.shape[3] * 0.75)]
+        road_strip = rgb_7[:, :, int(h_in * 0.68):int(h_in * 0.86), int(rgb_7.shape[3] * 0.25):int(rgb_7.shape[3] * 0.75)]
         return road_strip.mean(dim=(0, 2, 3)).clamp(0.12, 0.65)
 
     def lookup(self, dirs: torch.Tensor, fallback: torch.Tensor) -> torch.Tensor:
@@ -69,10 +69,16 @@ class LiveSkyEnv:
 class DynamicEgoRenderer:
     """Baked screen-space G-buffer PBR EgoCar renderer (<0.3 ms/frame) with live sky/road reflections."""
 
-    def __init__(self, wh: tuple[int, int], extrinsics: torch.Tensor, device: str = "cuda"):
+    def __init__(
+        self,
+        wh: tuple[int, int],
+        extrinsics: torch.Tensor,
+        device: str = "cuda",
+        chase_cam: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+    ):
         self.wh = tuple(wh)
         self.device = torch.device(device)
-        k, e, eye = chase_geometry("tpv", self.wh)
+        k, e, eye = chase_cam if chase_cam is not None else chase_geometry("tpv", self.wh)
         self.k = torch.as_tensor(k, device=self.device, dtype=torch.float32)
         self.e = torch.as_tensor(e, device=self.device, dtype=torch.float32)
         self.eye = torch.as_tensor(eye, device=self.device, dtype=torch.float32)

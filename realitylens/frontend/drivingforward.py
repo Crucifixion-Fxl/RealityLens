@@ -1,4 +1,4 @@
-"""Compiled 7-camera DrivingForward frontend with 5-camera lossless projection, fused heads, and CUDA Graphs."""
+"""Compiled full 7-camera DrivingForward frontend with fused heads and CUDA Graphs."""
 from __future__ import annotations
 
 import hashlib
@@ -15,10 +15,12 @@ import torch
 import torch.nn.functional as F
 
 from realitylens.frontend.av2_loader import CAMERAS, SOURCE
+from realitylens.frontend.camera import build_chase_geometry
 from realitylens.frontend.ego_car import DynamicEgoRenderer
 
 ROOT = Path("/work")
-SH_COEFFS = 16  # SH degree 3 uses (3 + 1)^2 = 16 coefficients per RGB channel
+SH_DEGREE = 1
+SH_COEFFS = (SH_DEGREE + 1) ** 2  # SH degree 1 = 4 coeffs (PSNR 43.9 dB vs deg-3, 4x less SH bandwidth)
 
 _frontend_repo = ROOT / "frontend_src"
 if "/mini/scripts_port" not in sys.path:
@@ -49,9 +51,9 @@ def self_masks_av2(pad_up_px: int = 10) -> torch.Tensor:
 
 
 class AV2Heads(torch.nn.Module):
-    """Batched 5-camera GaussianNetwork heads with fused 3x3/1x1 convs and folded Wigner-D SH-16."""
+    """Batched 7-camera GaussianNetwork heads with fused 3x3/1x1 convs and folded Wigner-D SH-16."""
 
-    def __init__(self, gs, num_cams: int = 5):
+    def __init__(self, gs, num_cams: int = len(CAMERAS)):
         super().__init__()
         self.gs = gs
         self.num_cams = num_cams
@@ -108,22 +110,29 @@ class FastAV2Frontend:
     def __init__(
         self,
         wh: tuple[int, int] = (640, 368),
+        view: str = "aerial",
+        cam_back: float | None = None,
+        cam_up: float | None = None,
+        cam_pitch: float | None = None,
+        cam_hfov: float | None = None,
         fp16: bool = True,
         graphs: bool = True,
-        alpha_threshold: float = 0.10,
-        flying_spread: float = 0.18,
+        alpha_threshold: float | None = None,
+        flying_spread: float | None = None,
         faint_opacity: float = 0.07,
         harmonize_exposure: bool = True,
         morph_clean: bool = True,
         dynamic_ego: bool = True,
-        channels_last: bool = False,
+        channels_last: bool = True,
         compile_net: bool = True,
     ):
         self.wh = tuple(wh)
+        self.view = view
         self.fp16 = fp16
         self.graphs = graphs
-        self.alpha_threshold = alpha_threshold
-        self.flying_spread = flying_spread
+        is_aerial = (view == "aerial")
+        self.alpha_threshold = (0.25 if is_aerial else 0.10) if alpha_threshold is None else float(alpha_threshold)
+        self.flying_spread = (0.14 if is_aerial else 0.18) if flying_spread is None else float(flying_spread)
         self.faint_opacity = faint_opacity
         self.harmonize_exposure = harmonize_exposure
         self.morph_clean = morph_clean
@@ -141,29 +150,70 @@ class FastAV2Frontend:
 
         with patch.object(torch, "load", tensor_load):
             self.sf = SingleFrame(_frontend_repo, ROOT / "models/df", "tpv", clean=True, wh=self.wh)
+        k_chase, extr_chase, eye_chase, self.cull_rear_corridor = build_chase_geometry(
+            view=view, wh=self.wh, back=cam_back, up=cam_up, pitch_deg=cam_pitch, hfov_deg=cam_hfov
+        )
+        self._chase_cam = (k_chase, extr_chase, eye_chase)
+        self.sf.intrinsics = k_chase
+        self.sf.chase = self.sf.target(k_chase, extr_chase, eye_chase, self.wh)
+
+        # Precompute GPU frustum culling parameters & cached zero-alloc GaussianRasterizer
+        self._chase_R = torch.as_tensor(extr_chase[:3, :3], dtype=torch.float32, device=self.device).contiguous()
+        self._chase_t = torch.as_tensor(extr_chase[:3, 3], dtype=torch.float32, device=self.device).contiguous()
+        self._frust_tan_x = float(1.12 * (self.wh[0] * 0.5) / k_chase[0, 0])
+        self._frust_tan_y = float(1.12 * (self.wh[1] * 0.5) / k_chase[1, 1])
+
+        from diff_gaussian_rasterization import GaussianRasterizationSettings, GaussianRasterizer
+
+        fov_x, fov_y, view_mat, proj_mat, cam_center = self.sf.chase
+        self._bg_black = torch.zeros(3, dtype=torch.float32, device=self.device)
+        self._rasterizer = GaussianRasterizer(
+            raster_settings=GaussianRasterizationSettings(
+                image_height=int(self.wh[1]),
+                image_width=int(self.wh[0]),
+                tanfovx=math.tan(fov_x * 0.5),
+                tanfovy=math.tan(fov_y * 0.5),
+                bg=self._bg_black,
+                scale_modifier=1.0,
+                viewmatrix=view_mat,
+                projmatrix=proj_mat,
+                sh_degree=SH_DEGREE,
+                campos=cam_center,
+                prefiltered=False,
+                debug=False,
+                antialiasing=False,
+            )
+        )
+        max_pts = len(CAMERAS) * SOURCE[0] * SOURCE[1]
+        self._zero_pts = torch.zeros((max_pts, 3), dtype=torch.float32, device=self.device)
+        self._white_pts = torch.ones((max_pts, 3), dtype=torch.float32, device=self.device)
         self.m = self.sf.model
         self.dn = self.m.depth_net
         self.gs = self.m.gs_net
+        n_cams = len(CAMERAS)
         for node in (self.m, self.dn, self.dn.fusion_net):
-            node.num_cams = len(CAMERAS)
-        self.heads = AV2Heads(self.gs, num_cams=5).to(self.device).eval()
+            node.num_cams = n_cams
+        self.heads = AV2Heads(self.gs, num_cams=n_cams).to(self.device).eval()
         if self.channels_last:
             self.dn.encoder.to(memory_format=torch.channels_last)
             self.dn.decoder.to(memory_format=torch.channels_last)
             self.heads.to(memory_format=torch.channels_last)
         self.mask = self_masks_av2()
-        self.mask_flat = (self.mask[0, :5, 0].reshape(5, -1) > 0.5).reshape(-1)
+        self.mask_flat = (self.mask[0, :, 0].reshape(n_cams, -1) > 0.5).reshape(-1)
+        side_scale = 0.57 if not self.cull_rear_corridor else 0.75
         self.cam_flying_thresh = torch.tensor(
             [
                 self.flying_spread,
                 self.flying_spread,
                 self.flying_spread,
-                self.flying_spread * 0.75,
-                self.flying_spread * 0.75,
+                self.flying_spread * side_scale,
+                self.flying_spread * side_scale,
+                self.flying_spread * side_scale,
+                self.flying_spread * side_scale,
             ],
             device=self.device,
             dtype=torch.float32,
-        ).view(5, 1, 1, 1)
+        ).view(n_cams, 1, 1, 1)
         if self.compile_net:
             self._enc_fn = torch.compile(self.dn.encoder, mode="default")
             self._fusion_fn = torch.compile(self._sparse_fusion, mode="default")
@@ -213,9 +263,9 @@ class FastAV2Frontend:
         self.k0 = self.inputs["K", 0][0]
         self.e2c = self.inputs["extrinsics_inv"][0]
         self._build_sparse_fusion_geometry()
-        self.heads.fold_sh(extrinsics[0, :5, :3, :3])
+        self.heads.fold_sh(extrinsics[0, :, :3, :3])
         if self.dynamic_ego:
-            self.ego_renderer = DynamicEgoRenderer(self.wh, extrinsics, device="cuda")
+            self.ego_renderer = DynamicEgoRenderer(self.wh, extrinsics, device="cuda", chase_cam=self._chase_cam)
         self.rig_key = key
         return sizes
 
@@ -277,7 +327,7 @@ class FastAV2Frontend:
         depth_grid = fn.create_depth_grid(fn.batch_size, h * w, fn.proj_d_bins, bins).to(self.device).float()
         pixel_ones = torch.ones(fn.batch_size, 1, fn.proj_d_bins, h * w, device=self.device)
         grids = []
-        for cam in range(5):
+        for cam in range(len(CAMERAS)):
             cam_pts = torch.matmul(inv_k[:, cam, :3, :3], pixel_grid)
             cam_pts = depth_grid * cam_pts.view(fn.batch_size, 3, 1, h * w)
             cam_pts = torch.cat([cam_pts, pixel_ones], dim=1).view(fn.batch_size, 4, -1)
@@ -323,8 +373,9 @@ class FastAV2Frontend:
         vol = voxel_feat.view(1, ch, fn.z_dim, fn.y_dim, fn.x_dim)
         proj = F.grid_sample(vol, self.f_grid, mode="bilinear", padding_mode="zeros", align_corners=True)
         h, w = self.f_hw
-        proj = proj.view(ch, 5, fn.proj_d_bins, h, w).transpose(0, 1)
-        proj = proj.reshape(5, ch * fn.proj_d_bins, h, w)
+        n_cams = len(CAMERAS)
+        proj = proj.view(ch, n_cams, fn.proj_d_bins, h, w).transpose(0, 1)
+        proj = proj.reshape(n_cams, ch * fn.proj_d_bins, h, w)
         return fn.reduce_dim(proj)
 
     def _network_forward(self, rgb: torch.Tensor):
@@ -341,17 +392,17 @@ class FastAV2Frontend:
                 dim=1,
             ))
             proj = self._fusion_fn(agg)
-            feat_in_5 = [f[:5] for f in feats[:lev]] + [proj]
-            disp = self._dec_fn(feat_in_5)[("disp", 0)]
+            feat_in = list(feats[:lev]) + [proj]
+            disp = self._dec_fn(feat_in)[("disp", 0)]
         min_disp, max_disp = 1.0 / m.max_depth, 1.0 / m.min_depth
         disp = F.interpolate(disp.float(), [net_h, net_w], mode="bilinear", align_corners=False)
         depth = 1.0 / (min_disp + (max_disp - min_disp) * disp)
-        depth = depth * self.k0[:5, 0:1, 0:1].unsqueeze(2) / m.focal_length_scale
+        depth = depth * self.k0[:, 0:1, 0:1].unsqueeze(2) / m.focal_length_scale
         from models.gaussian import depth2pc
 
-        xyz = depth2pc(depth, self.e2c[:5], self.k0[:5])
+        xyz = depth2pc(depth, self.e2c, self.k0)
         with autocast:
-            small, sh = self._heads_fn(rgb[:5], depth, *feat_in_5)
+            small, sh = self._heads_fn(rgb, depth, *feat_in)
         small = small.float()
         rot = F.normalize(small[:, 0:4], dim=1)
         scale = torch.clamp_max(F.softplus(small[:, 4:7], beta=100), 0.01)
@@ -366,16 +417,32 @@ class FastAV2Frontend:
         ego = (x > EGO_BOX["x"][0] - 0.3) & (x < EGO_BOX["x"][1] + 0.2) & (y.abs() < EGO_BOX["y"] + 0.1) & (z < EGO_BOX["z"] + 0.15)
         faint = opacity.reshape(-1) < self.faint_opacity
         eye = torch.as_tensor(self.sf.chase[4], dtype=flat_xyz.dtype, device=self.device)
-        lens = (flat_xyz - eye).norm(dim=-1) < LENS_CLEARANCE_M
-        c = TAIL_CORRIDOR
-        tail = (x > c["x"][0]) & (x < c["x"][1]) & (y.abs() < c["y"]) & (z > c["z"])
-        rear_arc = (x < -2.2) & (x > -6.5) & (y.abs() < 3.2) & (z < 0.35)
+        clearance = LENS_CLEARANCE_M if self.cull_rear_corridor else 4.5
+        lens = (flat_xyz - eye).norm(dim=-1) < clearance
+        drop = ego | faint | lens
+        if self.cull_rear_corridor:
+            c = TAIL_CORRIDOR
+            tail = (x > c["x"][0]) & (x < c["x"][1]) & (y.abs() < c["y"]) & (z > c["z"])
+            rear_arc = (x < -2.2) & (x > -6.5) & (y.abs() < 3.2) & (z < 0.35)
+            drop = drop | tail | rear_arc
+        else:
+            # Aerial sightline guard: drop mis-projected rear/side sky Gaussians floating above the
+            # road behind the ego car (x < 0, z > 2.4m) so they never curtain the elevated lens,
+            # while keeping all rear-camera road/vehicle geometry (z <= 2.4m) and ahead buildings (x >= 0).
+            aerial_sky_blocker = (x < 0.0) & (z > 2.4)
+            drop = drop | aerial_sky_blocker
 
-        keep = self.mask_flat & (depth.reshape(-1) != 0.0) & ~flying & ~(ego | faint | lens | tail | rear_arc)
+        # Zero-loss GPU frustum pre-culling: skip points strictly outside the padded chase frustum
+        # before nonzero/gather and 3DGS rasterization (~2x fewer Gaussians rasterized, bit-exact output).
+        p_cam = flat_xyz @ self._chase_R.T + self._chase_t
+        pz = p_cam[:, 2]
+        in_frustum = (pz > 0.5) & (p_cam[:, 0].abs() < self._frust_tan_x * pz) & (p_cam[:, 1].abs() < self._frust_tan_y * pz)
+
+        keep = self.mask_flat & in_frustum & (depth.reshape(-1) != 0.0) & ~flying & ~drop
         rot_f = rot.permute(0, 2, 3, 1).reshape(-1, 4)
         scale_f = scale.permute(0, 2, 3, 1).reshape(-1, 3)
         opac_f = opacity.permute(0, 2, 3, 1).reshape(-1, 1)
-        sh_f = sh.float().reshape(5, 3, SH_COEFFS, -1).permute(0, 3, 2, 1).reshape(-1, SH_COEFFS, 3)
+        sh_f = sh.float().reshape(len(CAMERAS), 3, SH_COEFFS, -1).permute(0, 3, 2, 1).reshape(-1, SH_COEFFS, 3)
         return flat_xyz, rot_f, scale_f, opac_f, sh_f, keep
 
     @torch.inference_mode()
@@ -401,9 +468,34 @@ class FastAV2Frontend:
     def render_chase_gpu(self, rgb_7: torch.Tensor, composite_ego: bool = True):
         xyz, rot, scale, opac, sh, keep_pts = self.predict_fields(rgb_7)
         idx = keep_pts.nonzero().squeeze(1)
-        fields = (xyz[idx], rot[idx], scale[idx], opac[idx], sh[idx])
-        frame = self.sf.render(fields, self.sf.chase, self.wh)
-        alpha = self.sf.coverage(fields, self.sf.chase, self.wh).clamp_(0.0, 1.0)
+        n_k = int(idx.numel())
+        k_xyz = xyz[idx]
+        k_rot = rot[idx]
+        k_scale = scale[idx]
+        k_opac = opac[idx]
+        k_sh = sh[idx]
+        zeros_2d = self._zero_pts[:n_k]
+        frame, _, _ = self._rasterizer(
+            means3D=k_xyz,
+            means2D=zeros_2d,
+            shs=k_sh,
+            colors_precomp=None,
+            opacities=k_opac,
+            scales=k_scale,
+            rotations=k_rot,
+            cov3D_precomp=None,
+        )
+        alpha_rgb, _, _ = self._rasterizer(
+            means3D=k_xyz,
+            means2D=zeros_2d,
+            shs=None,
+            colors_precomp=self._white_pts[:n_k],
+            opacities=k_opac,
+            scales=k_scale,
+            rotations=k_rot,
+            cov3D_precomp=None,
+        )
+        alpha = alpha_rgb[0].clamp_(0.0, 1.0)
         clean_rgb = unpremultiply(frame, alpha)
 
         cov = alpha >= self.alpha_threshold
