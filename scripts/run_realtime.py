@@ -61,8 +61,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--compile", action="store_true")
     parser.add_argument("--vace-reuse", action="store_true")
     parser.add_argument("--no-tone-finish", action="store_true")
-    parser.add_argument("--alpha", type=float, default=0.10)
-    parser.add_argument("--flying", type=float, default=0.18)
+    parser.add_argument("--alpha", type=float, default=None)
+    parser.add_argument("--flying", type=float, default=None)
+    parser.add_argument("--view", choices=("aerial", "tpv"), default="aerial", help="Virtual camera preset")
+    parser.add_argument("--cam-back", type=float, default=None, help="Override camera distance behind ego (m)")
+    parser.add_argument("--cam-up", type=float, default=None, help="Override camera height above road (m)")
+    parser.add_argument("--cam-pitch", type=float, default=None, help="Override camera downward pitch (deg)")
+    parser.add_argument("--cam-hfov", type=float, default=None, help="Override camera horizontal FOV (deg)")
     parser.add_argument("--verify-causality", action="store_true")
     parser.add_argument("--save-control", action="store_true")
     return parser.parse_args()
@@ -75,7 +80,7 @@ def main():
     if args.wh is None:
         args.wh = "640x368"
     if args.scale is None:
-        args.scale = 1.3 if args.engine == "causvid" else 1.0
+        args.scale = (1.0 if args.view == "aerial" else 1.3) if args.engine == "causvid" else 1.0
     if args.window is None:
         args.window = 5 if args.engine == "causvid" else 3
 
@@ -90,7 +95,18 @@ def main():
     cam_dir = args.log / "sensors/cameras" if (args.log / "sensors/cameras").exists() else args.log / "cameras"
     cal_dir = args.log / "calibration"
 
-    fe = FastAV2Frontend(wh=(w, h), fp16=True, graphs=True, alpha_threshold=args.alpha, flying_spread=args.flying)
+    fe = FastAV2Frontend(
+        wh=(w, h),
+        view=args.view,
+        cam_back=args.cam_back,
+        cam_up=args.cam_up,
+        cam_pitch=args.cam_pitch,
+        cam_hfov=args.cam_hfov,
+        fp16=True,
+        graphs=True,
+        alpha_threshold=args.alpha,
+        flying_spread=args.flying,
+    )
     sizes = fe.set_calibration(cal_dir)
     schedule = list_av2_frame_paths(cam_dir, args.start, args.frames, args.stride)
 

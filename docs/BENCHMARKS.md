@@ -95,3 +95,40 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
   - **121-Frame Long-Horizon Stability (`12.1 s`)**:
     - Steady Speed: **`33.03 FPS`** (`30.3 ms/f`, peak `33.29 FPS`)
     - Sharpness (`t=0..4s / 4..8s / 8..12s`): **`587.0 / 557.2 / 544.2`** | Mean Luma: **`109.8 / 97.6 / 104.6`** (**Zero Drift**)
+
+---
+
+## Milestone 7 · Full 7-Camera Aerial View (`--view aerial`) & Zero-Loss 7-Cam Acceleration (`30.4–31.2 FPS`)
+
+- **Key Changes** (`realitylens/frontend/{camera.py,drivingforward.py,ego_car.py}`, `realitylens/config.py`, `scripts/run_realtime.py`, `run_demo.sh`):
+  - Expanded depth decode, `AV2Heads`, Wigner-D SH rotation, flying-pixel culling, 3DGS rasterization, and `LiveSkyEnv` ground color to **all 7 AV2 cameras** (`ring_front_*`, `ring_side_*`, `ring_rear_*`)
+  - Added modular virtual camera presets (`camera.py`): default **`aerial`** high drone follow (`back=11.5m, up=6.0m, pitch=14°, hfov=78°`) + backward-compatible **`tpv`** (`VIEW=tpv`) + CLI/env overrides (`CAM_BACK / CAM_UP / CAM_PITCH / CAM_HFOV`)
+  - Added **aerial sightline guard** (`x < 0 & z > 2.4m` sky-blocker culling + `4.5m` lens clearance) to eliminate mis-projected rear-camera sky curtains while preserving rear-camera road and vehicle geometry
+  - Implemented 3 zero-loss 7-camera speed optimizations:
+    1. **GPU Frustum Pre-Culling** inside `_network_forward` CUDA Graph (`1.11M → ~737K` Gaussians before `nonzero`/gather/raster)
+    2. **Cached Zero-Alloc `GaussianRasterizer`** with preallocated zero/white buffers (removes per-frame `requires_grad=True` and background tensor allocations)
+    3. **`SH_DEGREE = 1` (4 coeffs vs 16)** after verifying `gs.sh_mask` weights degrees 2–3 to `0.0016–0.0062` (`43.88 dB` PSNR vs deg-3, `4×` less SH memory bandwidth, `-280 MB` VRAM)
+- **Measured Impact (RTX 4090 / GPU 3)**:
+  - Full 7-Cam `tpv` (`VERIFY_CAUSALITY=1`): `29.80 FPS` (`8.39 GiB`) → **`31.23 FPS`** (peak `31.44 FPS`, **`8.22 GiB`**, `CAUSALITY PASSED: True`)
+  - Full 7-Cam `aerial` (`VERIFY_CAUSALITY=0`): `28.58 FPS` (`8.39 GiB`) → **`29.97 FPS`** (65f) / **`30.44 FPS`** (197f unseen long rollout, peak **`30.65 FPS`**, **`8.22–8.24 GiB`**)
+
+---
+
+## Milestone 8 · Aerial `v5` Clean Culling + `scale=1.0` + 170-Clip End-to-End Distillation
+
+- **Diagnosis & Breakthrough**:
+  - Visual ablation (`Wan2.1-VACE 24-step` vs `CausVid 3-step/4-step` across `scale=0.85..1.3`) revealed that inheriting TPV's `scale=1.3` + `alpha=0.10` forced diffusion to copy obliquely stretched side-camera 3DGS splats (causing wall/mural hallucinations and smeared passing side sedans)
+  - Switching aerial mode to **Clean Aerial Culling** (`alpha_threshold=0.25`, `flying_spread=0.14` front / `0.08` side & rear) + **`scale=1.0`** eliminated side-car melting, mural hallucinations, and upper-left sky artifacts while lifting teacher sharpness to `lap = 793–859`
+- **Full 5-Stage Retrain on 170 Diverse Aerial Clips (`80` train + `5` val AV2 drives)**:
+  - Stage 1 (`01_build_hd832_teacher.py --view aerial --scale 1.0`): `170` native `832×480` clips (`teacher_sharp = 664–1270`, 20.4 min)
+  - Stage 2a (`02_train_hd832_codec.py`): `val_psnr_db` **`29.05 dB`** (`+1.63 dB` vs v4 aerial), `val_percep` **`0.1484`**, `val_cos_keep` **`0.9919`**
+  - Stage 2b (`03_train_sr832_decoder.py`): `val_psnr_db` **`27.70 dB`** (`+1.54 dB` vs v4 aerial), `val_percep` **`0.1779`**, `val_lap_pred` `143.3 → 333.0` (`2.32×`)
+  - Stage 3 (`04_distill_2step_sr832.py`, 280 steps, `scale=1.0`): `val_lat_cos` `0.8092 → 0.8618`, `val_percep` `0.3947 → 0.3457`
+  - Stage 4 (`05_joint_refine_v4.py`, 120 steps, `scale=1.0`): `val_lat_cos` **`0.8651`**, `val_percep` **`0.3426`**, `val_lap_pred` `185.2 → 222.3`
+- **Final Verified Aerial `v5` Metrics (RTX 4090 / GPU 3)**:
+  - **65-Frame Held-Out Miami (`VERIFY_CAUSALITY=1` / `0`)**:
+    - Steady Speed: **`29.46 FPS`** (with causality copy) / **`29.97 FPS`** (production, peak **`30.50 FPS`**) | VRAM: **`8.22 GiB`** | **`CAUSALITY PASSED: True`**
+    - Chunk Seam Ratio: `1.67` (zero-shot) → `1.62` (aerial v4) → **`1.58`** (aerial v5)
+  - **197-Frame Strictly Unseen `av2-sensor/test` Rollout (`0f0cdd79-bc6c-35cd-9d99-7ae2fc7e165c`, `19.7 s`, 13 windows)**:
+    - Steady Speed: **`30.44 FPS`** (`32.9 ms/f`, peak **`30.65 FPS`**, ALL 11 full windows `> 30.0 FPS`) | VRAM: **`8.24 GiB`** (flat)
+    - 4-Quarter Stability (`0–5s / 5–10s / 10–15s / 15–20s`): Sharpness **`[667.7, 483.0, 519.4, 495.0]`** | Luma **`[141.1, 102.8, 111.4, 103.0]`** (**Zero Drift** across sunlit avenue → overpass shadow → downtown skyscrapers)

@@ -9,10 +9,11 @@ This document explains the modular design of the `realitylens` package so contri
 ```text
 realitylens/
 ├── config.py                     # Typed frozen dataclasses (FrontendConfig, EngineConfig, RunPaths)
-├── frontend/                     # Stage A: 7-Camera AV2 Perception & Chase-View 3DGS Rendering
+├── frontend/                     # Stage A: 7-Camera AV2 Perception & Aerial/Chase-View 3DGS Rendering
 │   ├── av2_loader.py             #   Timestamp sync, 10 Hz clip discovery, half-DCT async AV2FramePrefetcher
+│   ├── camera.py                 #   Virtual camera presets (`aerial` high drone follow & `tpv` low chase)
 │   ├── ego_car.py                #   LiveSkyEnv (7-cam reflection map) + baked G-buffer DynamicEgoRenderer
-│   └── drivingforward.py         #   5-cam lossless projection, fused AV2Heads (Wigner-D SH-16), CUDA Graph FastAV2Frontend
+│   └── drivingforward.py         #   Full 7-cam projection, GPU frustum culling, SH-1 AV2Heads, CUDA Graph FastAV2Frontend
 ├── engine/                       # Stage B: Real-Time Causal Video Diffusion & Fast Streaming Codecs
 │   ├── weights.py                #   CausVid/CF++ backbone swapping, LoRA merging/saving, window/chunk schedules
 │   ├── fp8.py                    #   FP8Linear (e4m3fn torch._scaled_mm), CompiledBidirSelfAttn, ConstCrossAttn, Luma Micro-Detail
@@ -43,7 +44,7 @@ sequenceDiagram
     Note over CPU: Pre-fill 8-tick prefetch queue (half-DCT 1/2 JPEG decode)
     loop For each 16-frame causal sliding window (5 latents, overlap=1)
         CPU->>FE: Async H2D + GPU antialias resize [7, 3, 352, 640]
-        FE->>FE: Replay CUDA Graph -> 5-cam 3D Gaussians + culling + raster + PBR EgoCar
+        FE->>FE: Replay CUDA Graph -> 7-cam 3D Gaussians + culling + raster + PBR EgoCar
         FE->>ENC: Chase RGB + Keep Mask [4, 368, 640] (5 Hz via control=half)
         ENC->>DIT: Pack VACE context [1, 96, 5, 46, 80] (no CPU sync!)
         DIT->>DIT: Step 0 (t=1000) -> RePaint prefix pin -> Step 1 (t=522)

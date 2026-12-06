@@ -29,7 +29,10 @@ def main():
     parser.add_argument("--train-drives", type=int, default=40)
     parser.add_argument("--val-drives", type=int, default=3)
     parser.add_argument("--clips-per-drive", type=int, default=2)
+    parser.add_argument("--view", choices=("aerial", "tpv"), default="aerial")
+    parser.add_argument("--scale", type=float, default=None)
     args = parser.parse_args()
+    scale_val = (1.0 if args.view == "aerial" else 1.3) if args.scale is None else float(args.scale)
 
     device = torch.device("cuda")
     dtype = torch.bfloat16
@@ -50,7 +53,7 @@ def main():
     selected = drives[:need]
     print(f"Selected {args.train_drives} train + {args.val_drives} val drives (from {len(drives)} valid synced)", flush=True)
 
-    fe = FastAV2Frontend(wh=WH, fp16=True, graphs=False, compile_net=False)
+    fe = FastAV2Frontend(wh=WH, view=args.view, fp16=True, graphs=False, compile_net=False)
     model = WanVACETransformer3DModel.from_pretrained(
         args.vace, subfolder="transformer", torch_dtype=dtype, local_files_only=True
     ).to(device).eval()
@@ -58,7 +61,7 @@ def main():
     load_backbone_weights(model, args.backbone, prefer_key="generator")
     vs_off = build_vae(args.vace, vae_mode="official", device=device, dtype=dtype)
     rt = StreamingCausVidRT(
-        model, vs_off, wh=WH, scale=1.3, timesteps=(1000, 757, 522),
+        model, vs_off, wh=WH, scale=scale_val, timesteps=(1000, 757, 522),
         win_latents=5, overlap_latents=1, fp8=True, compile_model=True,
         vace_reuse=False, tone_finish=False,
     )
