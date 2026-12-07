@@ -16,7 +16,20 @@ fi
 assets="$root/tmp/mini-reality-view-runtime"
 capture=$(mktemp -d "$assets/replay-mini.XXXXXXXX")
 echo "Output directory: $capture"
-pipeline="$root/pipelines/mini-reality-view"
+pipeline="$root/pipeline"
+# Git moves the code on upgrade, but ignored runtime assets may still be in the old checkout layout.
+asset_path() {
+    local name=$1
+    local previous="$root/pipelines/mini-reality-view/$name"
+    if [[ ! -e "$pipeline/$name" && -e "$previous" ]]; then
+        echo "$previous"
+    else
+        echo "$pipeline/$name"
+    fi
+}
+models=$(asset_path models)
+deps=$(asset_path deps)
+generator=$(asset_path generator.pt)
 rig="$root/data/av2-reference/d5fa4d54-74ba-369c-a758-636441ad7f07"
 
 default_rt_lora="$root/outputs/mini-reality-view-rt/av2_base_664/checkpoint-00250.pt"
@@ -112,8 +125,8 @@ if [[ $mode == realtime ]]; then
         -v "$root/third_party/mini-reality-view:/mini:ro" -v "$root/third_party/mini-av2-support:/rv:ro" \
         -v "$rig/sensors/cameras:/av2/cameras:ro" -v "$rig/calibration:/av2/calibration:ro" \
         -v "$pipeline:/pipeline:ro" "${adapter[@]}" "${adapter2[@]}" "${tae_mount[@]}" -v "$capture:/work" \
-        -v "$pipeline/models:/work/models:ro" -v "$pipeline/deps:/work/deps:ro" \
-        -v "$pipeline/frontend_src:/work/frontend_src:ro" -v "$pipeline/generator.pt:/work/generator.pt:ro" \
+        -v "$models:/work/models:ro" -v "$deps:/work/deps:ro" \
+        -v "$pipeline/frontend_src:/work/frontend_src:ro" -v "$generator:/work/generator.pt:ro" \
         -v "$inductor_cache:/inductor" -w /work --entrypoint /bin/bash local/orv-full:25.10 \
         -ec 'export LD_LIBRARY_PATH=/local-libs:$LD_LIBRARY_PATH
              /workspace/.venv/bin/python /repo/scripts/run_realtime.py "$@"' bash "${rt_args[@]}"
@@ -136,9 +149,9 @@ docker run --rm --network=none --gpus "device=${GPU:-3}" --shm-size=6g --user "$
     -v "$rig/sensors/cameras:/av2/cameras:ro" -v "$rig/calibration:/av2/calibration:ro" \
     -v "$pipeline/frontend.py:/pipeline/frontend.py:ro" -v "$pipeline/backend.py:/pipeline/backend.py:ro" \
     "${adapter[@]}" -v "$pipeline/av2_lora.py:/pipeline/av2_lora.py:ro" \
-    -v "$pipeline/reference_vace.py:/pipeline/reference_vace.py:ro" -v "$capture:/work" -v "$pipeline/models:/work/models:ro" \
-    -v "$pipeline/deps:/work/deps:ro" -v "$pipeline/frontend_src:/work/frontend_src:ro" \
-    -v "$pipeline/generator.pt:/work/generator.pt:ro" -w /work --entrypoint /bin/bash local/orv-full:25.10 \
+    -v "$pipeline/reference_vace.py:/pipeline/reference_vace.py:ro" -v "$capture:/work" -v "$models:/work/models:ro" \
+    -v "$deps:/work/deps:ro" -v "$pipeline/frontend_src:/work/frontend_src:ro" \
+    -v "$generator:/work/generator.pt:ro" -w /work --entrypoint /bin/bash local/orv-full:25.10 \
     -ec 'export LD_LIBRARY_PATH=/local-libs:$LD_LIBRARY_PATH
          py=/workspace/.venv/bin/python
          "$py" /pipeline/frontend.py

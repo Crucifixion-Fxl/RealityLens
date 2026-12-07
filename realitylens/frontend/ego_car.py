@@ -2,14 +2,10 @@
 from __future__ import annotations
 
 import math
-import sys
-from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn.functional as F
-
-if "/mini/scripts_port" not in sys.path:
-    sys.path.insert(0, "/mini/scripts_port")
 
 from ffgs_chase import chase_geometry
 from rv.compose.ego_car_pbr import EgoCar, GLASS, PAINT, SHADOW, TAIL

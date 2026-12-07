@@ -83,7 +83,7 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
   - Upgraded `AV2FramePrefetcher` to `cv2.IMREAD_REDUCED_COLOR_2` (half-DCT hardware JPEG decode) + 10-slot pinned ring buffer (`-35 ms/window`, **`+2.5–3.0 FPS`** free speedup)
   - Replaced 12 mid-window `torch.cuda.synchronize()` barriers with non-blocking CUDA Event timing
   - Compiled `ResidualSRHead` with `torch.compile` and integrated `<0.12 ms/f` zero-color-shift luminance micro-detail finish (`photographic_finish_gpu`)
-  - Refactored entire runtime into modular `realitylens/` package with backward-compatible shims in `pipelines/mini-reality-view/`
+  - Refactored entire runtime into modular `realitylens/` package with backward-compatible shims in `pipeline/`
 - **Final Verified Metrics on Miami Held-Out Route (RTX 4090 / GPU 3)**:
   - **65-Frame Default (`VERIFY_CAUSALITY=1`)**:
     - Output: Native **`832×480`**

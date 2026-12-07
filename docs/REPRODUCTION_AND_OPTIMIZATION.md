@@ -28,6 +28,8 @@
 
 ### 1.2 所需目录与基础权重布局
 
+从旧版升级时，`run_demo.sh` 也能读取旧目录中的权重。要使用本教程下方的训练命令，若本机文件仍在 `pipelines/mini-reality-view/`，请把其中的 `models/`、`deps/` 和 `generator.pt` 移到仓库根目录下的 `pipeline/`。
+
 本仓库代码与权重解耦，复现前请准备以下目录（均已写入 `.gitignore`）：
 
 ```text
@@ -36,7 +38,7 @@
 │   │   ├── calibration/
 │   │   └── sensors/cameras/ring_{front_center,front_left,front_right,side_left,side_right,rear_left,rear_right}/
 │   └── av2-sensor/train/                                     # ≥43 条 AV2 Sensor 官方训练路线（含 7 相机与标定）
-├── pipelines/mini-reality-view/
+├── pipeline/
 │   ├── generator.pt                                          # CausVid 1.3B 预训练基座权重 (~5.3 GB)
 │   └── models/
 │       ├── vace/                                             # Wan2.1-VACE-1.3B (transformer + official vae)
@@ -97,11 +99,11 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
   -v "$ROOT/third_party/mini-reality-view:/mini:ro" \
   -v "$ROOT/third_party/mini-av2-support:/rv:ro" \
   -v "$ROOT/data/av2-sensor/train:/av2_train:ro" \
-  -v "$ROOT/pipelines/mini-reality-view:/pipeline:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/models:/work/models:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/deps:/work/deps:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/frontend_src:/work/frontend_src:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/generator.pt:/work/generator.pt:ro" \
+  -v "$ROOT/pipeline:/pipeline:ro" \
+  -v "$ROOT/pipeline/models:/work/models:ro" \
+  -v "$ROOT/pipeline/deps:/work/deps:ro" \
+  -v "$ROOT/pipeline/frontend_src:/work/frontend_src:ro" \
+  -v "$ROOT/pipeline/generator.pt:/work/generator.pt:ro" \
   -v "$ROOT/outputs/mini-reality-view-rt/av2_base_664/checkpoint-00250.pt:/lora.pt:ro" \
   -v "$ROOT/tmp/inductor_cache:/inductor" \
   -v "$OUT:/out" \
@@ -139,9 +141,9 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
   -v "$ROOT/tmp/mini-reality-view-runtime/lib:/local-libs:ro" \
   -v "$ROOT/third_party/mini-reality-view:/mini:ro" \
   -v "$ROOT/third_party/mini-av2-support:/rv:ro" \
-  -v "$ROOT/pipelines/mini-reality-view:/pipeline:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/models:/work/models:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/deps:/work/deps:ro" \
+  -v "$ROOT/pipeline:/pipeline:ro" \
+  -v "$ROOT/pipeline/models:/work/models:ro" \
+  -v "$ROOT/pipeline/deps:/work/deps:ro" \
   -v "$ROOT/tmp/mini-reality-view-av2/hd832_teacher:/hd832:ro" \
   -v "$ROOT/tmp/inductor_cache:/inductor" \
   -v "$OUT:/out" \
@@ -153,7 +155,7 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
   '
 
 cp "$OUT/lighttaew2_1_v2_hd832_rt.safetensors" \
-   "$ROOT/pipelines/mini-reality-view/models/lightvae/lighttaew2_1_v2_av2_rt.safetensors"
+   "$ROOT/pipeline/models/lightvae/lighttaew2_1_v2_av2_rt.safetensors"
 ```
 
 - **验收标准**：`val_cos_keep ≥ 0.993`（`val_mae_keep ≤ 0.059`），`val_psnr_db ≈ 28.97 dB`，`val_lap_pred ≈ 460+`。
@@ -184,9 +186,9 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
   -v "$ROOT/tmp/mini-reality-view-runtime/lib:/local-libs:ro" \
   -v "$ROOT/third_party/mini-reality-view:/mini:ro" \
   -v "$ROOT/third_party/mini-av2-support:/rv:ro" \
-  -v "$ROOT/pipelines/mini-reality-view:/pipeline:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/models:/work/models:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/deps:/work/deps:ro" \
+  -v "$ROOT/pipeline:/pipeline:ro" \
+  -v "$ROOT/pipeline/models:/work/models:ro" \
+  -v "$ROOT/pipeline/deps:/work/deps:ro" \
   -v "$ROOT/tmp/mini-reality-view-av2/hd832_teacher:/hd832:ro" \
   -v "$CACHE:/cache640" \
   -v "$ROOT/tmp/inductor_cache:/inductor" \
@@ -198,7 +200,7 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
   '
 
 cp "$OUT/lighttaew2_1_v2_hd832_sr.safetensors" \
-   "$ROOT/pipelines/mini-reality-view/models/lightvae/lighttaew2_1_v2_av2_rt.safetensors"
+   "$ROOT/pipeline/models/lightvae/lighttaew2_1_v2_av2_rt.safetensors"
 ```
 
 - **验收标准**：原生 `832×480` 清晰度较双线性放大暴涨 **3.26×**（`val_lap_pred: 112.5 → 366.9`），`val_percep` 从 `0.1994` 降至 `0.1803`；查看 `$OUT/sr832_dec_compare.jpg` 确认与原生 `832×480` 官方 VAE 高度接近。
@@ -228,10 +230,10 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
   -v "$ROOT/tmp/mini-reality-view-runtime/lib:/local-libs:ro" \
   -v "$ROOT/third_party/mini-reality-view:/mini:ro" \
   -v "$ROOT/third_party/mini-av2-support:/rv:ro" \
-  -v "$ROOT/pipelines/mini-reality-view:/pipeline:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/models:/work/models:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/deps:/work/deps:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/generator.pt:/work/generator.pt:ro" \
+  -v "$ROOT/pipeline:/pipeline:ro" \
+  -v "$ROOT/pipeline/models:/work/models:ro" \
+  -v "$ROOT/pipeline/deps:/work/deps:ro" \
+  -v "$ROOT/pipeline/generator.pt:/work/generator.pt:ro" \
   -v "$ROOT/outputs/mini-reality-view-rt/av2_base_664/checkpoint-00250.pt:/base_lora.pt:ro" \
   -v "$ROOT/tmp/mini-reality-view-av2/hd832_teacher:/hd832:ro" \
   -v "$ROOT/tmp/mini-reality-view-av2/hd832_lat640:/cache640:ro" \
@@ -274,10 +276,10 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
   -v "$ROOT/tmp/mini-reality-view-runtime/lib:/local-libs:ro" \
   -v "$ROOT/third_party/mini-reality-view:/mini:ro" \
   -v "$ROOT/third_party/mini-av2-support:/rv:ro" \
-  -v "$ROOT/pipelines/mini-reality-view:/pipeline:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/models:/work/models:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/deps:/work/deps:ro" \
-  -v "$ROOT/pipelines/mini-reality-view/generator.pt:/work/generator.pt:ro" \
+  -v "$ROOT/pipeline:/pipeline:ro" \
+  -v "$ROOT/pipeline/models:/work/models:ro" \
+  -v "$ROOT/pipeline/deps:/work/deps:ro" \
+  -v "$ROOT/pipeline/generator.pt:/work/generator.pt:ro" \
   -v "$ROOT/outputs/mini-reality-view-rt/av2_base_664/checkpoint-00250.pt:/base_lora.pt:ro" \
   -v "$ROOT/outputs/mini-reality-view-rt/hd832_2step_sr/hd832_2step_sr_best.pt:/stage1_lora.pt:ro" \
   -v "$ROOT/outputs/mini-reality-view-rt/hd832_sr_codec/lighttaew2_1_v2_hd832_sr.safetensors:/init_tae.safetensors:ro" \
@@ -296,7 +298,7 @@ docker run --rm --network=none --gpus "device=$GPU" --shm-size=6g --user "$(id -
 
 # 部署联合微调后的 SR-832 编解码器权重
 cp "$OUT/v4_joint_tae_best.safetensors" \
-   "$ROOT/pipelines/mini-reality-view/models/lightvae/lighttaew2_1_v2_av2_rt.safetensors"
+   "$ROOT/pipeline/models/lightvae/lighttaew2_1_v2_av2_rt.safetensors"
 ```
 
 ---

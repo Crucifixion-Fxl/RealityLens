@@ -220,12 +220,14 @@ cython_debug/
 *.engine
 *.plan
 *.whl
-pipelines/mini-reality-view/models/
-pipelines/mini-reality-view/raster/
-pipelines/mini-reality-view/df/
-pipelines/mini-reality-view/deps/
-pipelines/mini-reality-view/zip-tail
-pipelines/mini-reality-view/*.jpg
+# Existing clones may still have local model files at the former path.
+/pipelines/mini-reality-view/
+pipeline/models/
+pipeline/raster/
+pipeline/df/
+pipeline/deps/
+pipeline/zip-tail
+pipeline/*.jpg
 third_party/mini-reality-view/media/
 third_party/mini-reality-view/slurm/
 third_party/mini-reality-view/council/

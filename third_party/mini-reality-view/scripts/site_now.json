@@ -1,9 +1,0 @@
-{
- "title": "Currently working on",
- "text": "Real-look chase view. Best: fast CausVid model at 832x480 with our car in its input (photographic, steady, 3 steps). Now: training the frame-by-frame live version; preparing an 8,800-clip training set (parked + moving cars, lidar-trusted pixels).",
- "tags": [
-  "video",
-  "splat"
- ],
- "img": "figs/live3_more_0396.jpg"
-}

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import math
-import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -23,8 +22,6 @@ SH_DEGREE = 1
 SH_COEFFS = (SH_DEGREE + 1) ** 2  # SH degree 1 = 4 coeffs (PSNR 43.9 dB vs deg-3, 4x less SH bandwidth)
 
 _frontend_repo = ROOT / "frontend_src"
-if "/mini/scripts_port" not in sys.path:
-    sys.path.insert(0, "/mini/scripts_port")
 import port_env
 
 port_env.prepare(_frontend_repo)

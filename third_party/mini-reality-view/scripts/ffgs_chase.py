@@ -205,14 +205,14 @@ class SingleFrame:
         self.wh = tuple(wh)
         self.chase_culls = True  # lens sphere and tail corridor are for the chase camera only
         self.cull_stats = {}
-        sys.path[:0] = [str(repo / sub) for sub in ("", "external/packnet_sfm", "external/dgp")]
+        sys.path[:0] = [str(repo / sub) for sub in ("", "external/dgp")]
         from einops import rearrange
         from models import DrivingForwardModel
         from models.gaussian import focal2fov, getProjectionMatrix, pts2render
         from models.gaussian.gaussian_renderer import render
         from utils import get_config
 
-        cfg = get_config(repo / "configs/nuscenes/main.yaml", mode="eval", novel_view_mode="SF")
+        cfg = get_config(repo / "configs/main.yaml", mode="eval", novel_view_mode="SF")
         cfg["model"]["weights_init"] = False  # the release replaces the whole ResNet
         cfg["training"]["frame_ids"] = [0]  # upstream SF head computes only source Gaussians
 
