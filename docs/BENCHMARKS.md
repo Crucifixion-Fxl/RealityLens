@@ -132,3 +132,20 @@ Chronological benchmark log tracking every optimization milestone on **1× NVIDI
   - **197-Frame Strictly Unseen `av2-sensor/test` Rollout (`0f0cdd79-bc6c-35cd-9d99-7ae2fc7e165c`, `19.7 s`, 13 windows)**:
     - Steady Speed: **`30.44 FPS`** (`32.9 ms/f`, peak **`30.65 FPS`**, ALL 11 full windows `> 30.0 FPS`) | VRAM: **`8.24 GiB`** (flat)
     - 4-Quarter Stability (`0–5s / 5–10s / 10–15s / 15–20s`): Sharpness **`[667.7, 483.0, 519.4, 495.0]`** | Luma **`[141.1, 102.8, 111.4, 103.0]`** (**Zero Drift** across sunlit avenue → overpass shadow → downtown skyscrapers)
+
+---
+
+## Milestone 9 · Aerial `v6` Full Local Dataset Scaling (`874` Clips / `203` Drives, `+1.1 dB` Fidelity)
+
+- **Key Changes** (`realitylens/frontend/av2_loader.py`, `scripts/train/{01,04,05}_*.py`, `run_demo.sh`):
+  - Upgraded `find_synced_10hz_clips()` to slide across every continuous 7-camera-synced run (`hop=14` frames @ 10 Hz) instead of taking only the first clip per run, and enabled multi-root ingestion (`av2-sensor/train` + `av2-sensor/val`, strictly keeping `d5fa4d54` and all `av2-sensor/test` unseen)
+  - Expanded aerial training pool **`5.3×`** from `160` clips (`80` drives) → **`854` train clips (`197` drives, `14,518` frames) + `20` val clips (`6` disjoint val drives)**
+- **Full 5-Stage Training Progression (`aerial_v6_*`, RTX 4090 / GPU 3)**:
+  - Stage 1 (`01_build_hd832_teacher.py`): `874` native `832×480` clean `scale=1.0` clips (`76.0 min`, pre-seeded with 160 v5 clips)
+  - Stage 2a (`02_train_hd832_codec.py`, 3+5 ep): `val_cos_keep` **`0.9934`** (all-time high, `mae=0.0550`), `val_psnr_db` **`30.06 dB`** (**`+1.03 dB`**, first time >30 dB!), `val_percep` **`0.1524`**
+  - Stage 2b (`03_train_sr832_decoder.py`, 8 ep): `val_psnr_db` **`28.78 dB`** (**`+1.09 dB`** vs v5, beating bilinear `28.77 dB` at **`2.94×`** sharpness `94.6 → 278.4`), `val_percep` `0.2051 → 0.1839`
+  - Stage 3 (`04_distill_2step_sr832.py`, 600 steps, `scale=1.0`): `val_lat_cos` `0.8106 →` **`0.8719`**, `val_psnr_vs_teacher` `16.68 →` **`18.06 dB`** (**`+1.10 dB`** vs v5!)
+  - Stage 4 (`05_joint_refine_v4.py`, 240 steps, `scale=1.0`): `val_lat_cos` **`0.8748`** (all-time high), `val_lat_l1` **`0.2369`**, `val_percep` **`0.3500`**
+- **Final Verified Aerial `v6` Metrics (RTX 4090 / GPU 3)**:
+  - **65-Frame Held-Out Miami (`VERIFY_CAUSALITY=1`)**: **`29.53 FPS`** (peak `30.03 FPS`) | VRAM: **`8.22 GiB`** | **`CAUSALITY PASSED: True`**
+  - **197-Frame Strictly Unseen `av2-sensor/test` Rollout (`19.7 s`, 13 windows)**: **`30.44 FPS`** (`32.9 ms/f`, peak **`30.67 FPS`**) | VRAM: **`8.25 GiB`** (flat) | 4-Quarter Sharpness **`[606.1, 462.4, 473.7, 439.0]`** | Luma **`[141.6, 102.3, 113.5, 102.8]`** (**Zero Drift**, cleaner vehicle silhouettes & eliminates unseen side-edge hallucinations)

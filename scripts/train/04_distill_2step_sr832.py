@@ -120,6 +120,7 @@ def main():
     parser.add_argument("--lr-d", type=float, default=1.5e-4)
     parser.add_argument("--rank", type=int, default=64)
     parser.add_argument("--scale", type=float, default=1.3)
+    parser.add_argument("--eval-every", type=int, default=35)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -244,7 +245,7 @@ def main():
 
         if step % 10 == 0 or step == 1:
             print(f"step {step:03d}/{args.steps} lg={lg_s:.4f} ld={ld_s:.4f} elapsed={perf_counter()-t0:.1f}s", flush=True)
-        if step % 35 == 0 or step == args.steps:
+        if step % args.eval_every == 0 or step == args.steps:
             ev = evaluate(model, tae, percep, val_loader, zero_lat, text, scales, device, save_grid=args.out / f"eval_step{step:03d}.jpg")
             print(f"[EVAL step {step:03d}] {json.dumps(ev)}", flush=True)
             history.append(dict(step=step, **ev))

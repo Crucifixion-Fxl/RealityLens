@@ -42,10 +42,11 @@ def list_av2_frame_paths(camera_dir: Path, start: int = 48, frame_count: int = 6
     return schedule
 
 
-def find_synced_10hz_clips(cam_dir: Path, count: int = 17, max_clips: int = 2):
-    """Find up to `max_clips` strictly 7-camera-synced 10 Hz clips of `count` frames.
+def find_synced_10hz_clips(cam_dir: Path, count: int = 17, max_clips: int | None = 2, hop: int = 14):
+    """Find up to `max_clips` (or all if `max_clips` is None/<=0) strictly 7-camera-synced 10 Hz clips.
 
-    Automatically handles both 10 Hz (dt~100ms, stride=1) and 20 Hz (dt~50ms, stride=2) AV2 directories.
+    Automatically handles both 10 Hz (dt~100ms, stride=1) and 20 Hz (dt~50ms, stride=2) AV2 directories,
+    and slides across every continuous run with step `hop` frames at 10 Hz.
     Returns list of `(start_idx, list_of_7cam_paths, list_of_fc_paths)`.
     """
     indexes = [sorted(int(p.stem) for p in (cam_dir / n).glob("*.jpg")) for n in CAMERAS]
@@ -79,18 +80,22 @@ def find_synced_10hz_clips(cam_dir: Path, count: int = 17, max_clips: int = 2):
     if cur:
         runs.append(cur)
 
+    limit = None if (max_clips is None or max_clips <= 0) else int(max_clips)
     clips = []
     for run in runs:
         if len(run) < count:
             continue
         dt_ms = np.median([(run[j + 1][1] - run[j][1]) / 1e6 for j in range(min(10, len(run) - 1))])
         stride = 2 if dt_ms < 70.0 else 1
-        if len(run) < (count - 1) * stride + 1:
-            continue
-        sel = run[0:(count - 1) * stride + 1:stride]
-        clips.append((sel[0][0], [x[2] for x in sel], [x[2][0] for x in sel]))
-        if len(clips) >= max_clips:
-            break
+        span = (count - 1) * stride + 1
+        step = max(1, int(hop)) * stride
+        pos = 0
+        while pos + span <= len(run):
+            sel = run[pos:pos + span:stride]
+            clips.append((sel[0][0], [x[2] for x in sel], [x[2][0] for x in sel]))
+            if limit is not None and len(clips) >= limit:
+                return clips
+            pos += step
     return clips
 
 

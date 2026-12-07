@@ -21,8 +21,8 @@ rig="$root/data/av2-reference/d5fa4d54-74ba-369c-a758-636441ad7f07"
 
 default_rt_lora="$root/outputs/mini-reality-view-rt/av2_base_664/checkpoint-00250.pt"
 default_rt_lora2_tpv="$root/outputs/mini-reality-view-rt/v4_joint_refine/v4_joint_lora_best.pt"
-default_rt_lora2_aerial="$root/outputs/mini-reality-view-rt/aerial_v5_joint_refine/v4_joint_lora_best.pt"
-default_rt_tae_aerial="$root/outputs/mini-reality-view-rt/aerial_v5_joint_refine/v4_joint_tae_best.safetensors"
+default_rt_lora2_aerial="$root/outputs/mini-reality-view-rt/aerial_v6_joint_refine/v4_joint_lora_best.pt"
+default_rt_tae_aerial="$root/outputs/mini-reality-view-rt/aerial_v6_joint_refine/v4_joint_tae_best.safetensors"
 
 lora_path="${AV2_LORA:-}"
 if [[ $mode == realtime && -z $lora_path && -f $default_rt_lora ]]; then
