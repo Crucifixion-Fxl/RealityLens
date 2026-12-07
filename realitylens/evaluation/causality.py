@@ -1,11 +1,16 @@
 """Bit-identical future-perturbation causality verifiers for StreamingCausVidRT and RealTimeVACE."""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
-from realitylens.engine.causal_forcing import RealTimeVACE
-from realitylens.engine.streaming_causvid import StreamingCausVidRT
-from realitylens.engine.weights import chunk_ticks, cutoff_tick, num_chunks, streaming_window_plan
+from realitylens.temporal import chunk_ticks, cutoff_tick, num_chunks, streaming_window_plan
+
+
+if TYPE_CHECKING:
+    from realitylens.engine.causal_forcing import RealTimeVACE
+    from realitylens.engine.streaming_causvid import StreamingCausVidRT
 
 
 def verify_causality_cf2(rt: RealTimeVACE, rgb_a: np.ndarray, cov_a: np.ndarray, control: str = "buffered") -> dict:

@@ -18,8 +18,8 @@ class FrontendConfig:
     fp16: bool = True
     use_cuda_graphs: bool = True
     compile_net: bool = True
-    alpha_threshold: float = 0.10
-    flying_spread: float = 0.18
+    alpha_threshold: float | None = 0.10
+    flying_spread: float | None = 0.18
     faint_opacity: float = 0.07
     harmonize_exposure: bool = True
     morph_clean: bool = True
@@ -59,3 +59,16 @@ class RunPaths:
     lora2_path: Path | None = None
     tae_path: Path | None = None
     extra: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ReplayConfig:
+    """One recorded drive and the options needed to replay it."""
+    frontend: FrontendConfig
+    engine: EngineConfig
+    paths: RunPaths
+    start: int = 48
+    frames: int = 65
+    stride: int = 2
+    verify_causality: bool = False
+    save_control: bool = False

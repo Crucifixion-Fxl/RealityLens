@@ -8,19 +8,27 @@ This document explains the modular design of the `realitylens` package so contri
 
 ```text
 realitylens/
-├── config.py                     # Typed frozen dataclasses (FrontendConfig, EngineConfig, RunPaths)
+├── config.py                     # Replay, engine, camera and path configuration
+├── temporal.py                   # Frame indices, control sampling and overlapping latent windows
+├── runtime/                      # Live replay orchestration
+│   ├── pipeline.py               # Assemble models, open the drive and save frames and timings
+│   ├── controls.py               # Prefetch camera frames and render each distinct control once per plane
+│   ├── causvid.py                # Windowed denoising and per-window timing
+│   ├── timing.py                 # Steady-state GPU timing per emitted frame
+│   └── cf2.py                    # Chunked denoising and per-chunk timing
 ├── frontend/                     # Stage A: 7-Camera AV2 Perception & Aerial/Chase-View 3DGS Rendering
 │   ├── av2_loader.py             #   Timestamp sync, 10 Hz clip discovery, half-DCT async AV2FramePrefetcher
 │   ├── camera.py                 #   Virtual camera presets (`aerial` high drone follow & `tpv` low chase)
 │   ├── ego_car.py                #   LiveSkyEnv (7-cam reflection map) + baked G-buffer DynamicEgoRenderer
 │   └── drivingforward.py         #   Full 7-cam projection, GPU frustum culling, SH-1 AV2Heads, CUDA Graph FastAV2Frontend
 ├── engine/                       # Stage B: Real-Time Causal Video Diffusion & Fast Streaming Codecs
-│   ├── weights.py                #   CausVid/CF++ backbone swapping, LoRA merging/saving, window/chunk schedules
+│   ├── weights.py                #   CausVid/CF++ backbone swapping, LoRA merging/saving
 │   ├── fp8.py                    #   FP8Linear (e4m3fn torch._scaled_mm), CompiledBidirSelfAttn, ConstCrossAttn, Luma Micro-Detail
 │   ├── codec.py                  #   StreamLightTAE v2, ResidualSRHead (640->832), StreamWanVAE, HybridStreamVAE, ControlPackerRT
 │   ├── streaming_causvid.py      #   StreamingCausVidRT (5-latent RePaint causal sliding-window engine, default)
 │   └── causal_forcing.py         #   CausalVACE & RealTimeVACE (KV-cached frame-wise CF++ alternative engine)
 ├── training/                     # Stage C: Reusable Loss Functions, Differentiable Codec & Datasets
+│   ├── distillation.py           # Noise, conditioning and teacher validation shared by training stages 04 and 05
 │   ├── losses.py                 #   DrivingResNetPerceptual, MultiScalePatchD, Sobel, SSIM, Laplacian & local-energy matching
 │   ├── diff_codec.py             #   Bit-exact differentiable causal encode/decode/SR-decode & checkpointed 2-step VACE forward
 │   └── datasets.py               #   HD832CodecDataset, SR832Dataset, HD832SR2StepDataset
@@ -31,7 +39,11 @@ realitylens/
 
 ---
 
-## 2. End-to-End Streaming Data Flow (`scripts/run_realtime.py`)
+## 2. End-to-End Streaming Data Flow
+
+The [CLI](../scripts/run_realtime.py) converts flags into a `ReplayConfig` and calls [run_replay](../realitylens/runtime/pipeline.py). For camera I/O or prefetch changes, start with [CameraControls](../realitylens/runtime/controls.py). For window placement or source-frame selection, edit the shared [temporal rules](../realitylens/temporal.py). The live runners own device synchronization and timing. Model math lives in the engine modules.
+
+Run `python -m unittest discover -s tests` in the project’s PyTorch environment to check control-frame reuse, final-window padding and timing aggregation. These tests run on the CPU.
 
 ```mermaid
 sequenceDiagram

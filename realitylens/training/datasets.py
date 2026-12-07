@@ -9,7 +9,7 @@ import torch
 from torch.utils.data import Dataset
 
 from realitylens.engine.codec import fold_mask
-from realitylens.engine.weights import chunk_ticks
+from realitylens.temporal import chunk_ticks
 
 
 class HD832CodecDataset(Dataset):

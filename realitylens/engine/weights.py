@@ -1,4 +1,4 @@
-"""Model weight loading, LoRA merging/saving, and temporal chunk/window scheduling utilities."""
+"""Backbone weight loading and LoRA serialization and merging."""
 from __future__ import annotations
 
 import gc
@@ -10,40 +10,10 @@ from peft import LoraConfig
 
 import live_step1 as L
 
+# Preserve the original import paths for downstream users.
+from realitylens.temporal import chunk_ticks, cutoff_tick, num_chunks, streaming_window_plan
+
 TARGET_REGEX_45BLK = r".*(blocks|vace_blocks)\.\d+\.(attn1\.(to_q|to_k|to_v|to_out\.0)|ffn\.net\.(0\.proj|2))$"
-
-
-def chunk_ticks(k: int) -> list[int]:
-    return [0] if k == 0 else list(range(4 * k - 3, 4 * k + 1))
-
-
-def num_chunks(n_ticks: int) -> int:
-    return 1 if n_ticks <= 1 else 1 + -(-(n_ticks - 1) // 4)
-
-
-def cutoff_tick(k: int, control: str) -> int:
-    ticks = chunk_ticks(k)
-    if control == "held":
-        return ticks[0]
-    if control == "half" and len(ticks) == 4:
-        return ticks[2]
-    return ticks[-1]
-
-
-def streaming_window_plan(n_latents: int, win_latents: int = 5, overlap_latents: int = 1) -> list[tuple[int, int, int]]:
-    """Return list of `(start_lat, end_lat, emit_from_lat)` for strictly causal prefix-pinned sliding windows."""
-    if n_latents <= win_latents:
-        return [(0, n_latents, 0)]
-    plan = [(0, win_latents, 0)]
-    emitted = win_latents
-    while emitted < n_latents:
-        st = emitted - overlap_latents
-        en = min(st + win_latents, n_latents)
-        if en - st < win_latents and en >= win_latents:
-            st = en - win_latents
-        plan.append((st, en, emitted))
-        emitted = en
-    return plan
 
 
 def load_backbone_weights(model: WanVACETransformer3DModel, backbone_path: Path, prefer_key: str = "generator_ema") -> int:

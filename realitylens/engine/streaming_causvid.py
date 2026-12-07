@@ -16,7 +16,7 @@ from realitylens.engine.fp8 import (
     FP8Linear,
     photographic_finish_gpu,
 )
-from realitylens.engine.weights import chunk_ticks, num_chunks, streaming_window_plan
+from realitylens.temporal import emitted_frame_slice, num_chunks, source_ticks, streaming_window_plan
 
 
 class _SplitCausVid(nn.Module):
@@ -276,12 +276,7 @@ class StreamingCausVidRT:
                 torch.cuda.synchronize()
                 t_e0 = perf_counter()
             while encoded_upto < en:
-                ticks = chunk_ticks(encoded_upto)
-                src = [min(t, n - 1) for t in ticks]
-                if control == "held":
-                    src = [src[0]] * len(src)
-                elif control == "half" and len(src) == 4:
-                    src = [src[0], src[0], src[2], src[2]]
+                src = source_ticks(encoded_upto, n, control)
                 rgb_g = torch.from_numpy(np.ascontiguousarray(rgb_u8[src])).to(self.device)
                 cov_g = torch.from_numpy(np.ascontiguousarray(coverage[src])).to(self.device)
                 self.encode_plane(encoded_upto, rgb_g, cov_g)
@@ -290,9 +285,8 @@ class StreamingCausVidRT:
                 torch.cuda.synchronize()
                 enc_ms = (perf_counter() - t_e0) * 1e3
             frames, row = self.denoise_and_decode_window(wi, st, en, emit_from, noise_id=noise_id, timer=timer)
-            emit_ticks = [t for p in range(emit_from, en) for t in chunk_ticks(p)]
-            keep = [i for i, t in enumerate(emit_ticks) if t < n]
-            out[[emit_ticks[i] for i in keep]] = frames[keep]
+            destination = emitted_frame_slice(emit_from, en, n)
+            out[destination] = frames[:destination.stop - destination.start]
             if row is not None:
                 row["enc_ms"] = round(enc_ms, 2)
                 row["total_ms"] = round(enc_ms + row["denoise_ms"] + row["dec_ms"], 2)

@@ -19,7 +19,7 @@ except ImportError:
 
 from realitylens.engine.codec import ControlPackerRT
 from realitylens.engine.fp8 import ConstCrossAttnProcessor, FP8Linear
-from realitylens.engine.weights import chunk_ticks, num_chunks
+from realitylens.temporal import emitted_frame_slice, num_chunks, source_ticks
 
 CF_SHIFT = 5.0
 CF_FIRST_STEPS = (1000, 750, 500, 250)
@@ -405,17 +405,12 @@ class RealTimeVACE:
         out = np.zeros((n, out_wh[1], out_wh[0], 3), np.uint8)
         rows = []
         for k in range(n_c):
-            ticks = chunk_ticks(k)
-            src = [min(t, n - 1) for t in ticks]
-            if control == "held":
-                src = [src[0]] * len(src)
-            elif control == "half" and len(src) == 4:
-                src = [src[0], src[0], src[2], src[2]]
+            src = source_ticks(k, n, control)
             rgb_g = torch.from_numpy(np.ascontiguousarray(rgb_u8[src])).to(self.device)
             cov_g = torch.from_numpy(np.ascontiguousarray(coverage[src])).to(self.device)
             frames, _, row = self.generate_chunk(k, rgb_g, cov_g, noise_id=noise_id, commit=(k + 1 < n_c), timer=timer)
-            keep = [i for i, t in enumerate(ticks) if t < n]
-            out[[ticks[i] for i in keep]] = frames[keep]
+            destination = emitted_frame_slice(k, k + 1, n)
+            out[destination] = frames[:destination.stop - destination.start]
             if row is not None:
                 rows.append(row)
         return out, rows

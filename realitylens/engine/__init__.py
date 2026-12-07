@@ -35,14 +35,12 @@ from realitylens.engine.fp8 import (
 from realitylens.engine.streaming_causvid import StreamingCausVidRT, _SplitCausVid
 from realitylens.engine.weights import (
     TARGET_REGEX_45BLK,
-    chunk_ticks,
-    cutoff_tick,
     load_backbone_weights,
     load_vace_lora,
-    num_chunks,
     save_lora,
-    streaming_window_plan,
 )
+
+from realitylens.temporal import chunk_ticks, cutoff_tick, num_chunks, streaming_window_plan
 
 __all__ = [
     "CF_FIRST_STEPS",

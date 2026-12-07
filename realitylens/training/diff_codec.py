@@ -6,7 +6,7 @@ from diffusers import WanVACETransformer3DModel
 
 import live_step1 as L
 from realitylens.engine.codec import StreamLightTAE, _MemBlock, _TGrow, _TPool
-from realitylens.engine.weights import chunk_ticks
+from realitylens.temporal import chunk_ticks
 
 
 def encode_clip_differentiable(tae: StreamLightTAE, x_m11: torch.Tensor) -> torch.Tensor:

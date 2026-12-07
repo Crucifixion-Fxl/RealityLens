@@ -26,17 +26,7 @@ from realitylens.training import (
     run_2step_student,
     sobel_grad,
 )
-
-# Reuse exact noise/context/eval helpers from Stage 3
-import importlib.util as _ilu
-
-_s3_spec = _ilu.spec_from_file_location("stage3", Path(__file__).with_name("04_distill_2step_sr832.py"))
-_s3 = _ilu.module_from_spec(_s3_spec)
-_s3_spec.loader.exec_module(_s3)
-
-DTYPE = torch.bfloat16
-LAT_WH = (640, 368)
-OUT_WH = (832, 480)
+from realitylens.training.distillation import DTYPE, LAT_WH, OUT_WH, build_tae_ctx, evaluate, make_noise
 
 
 def main():
@@ -103,7 +93,7 @@ def main():
     val_loader = DataLoader(HD832SR2StepDataset(sorted((args.data / "val").glob("*.pt")), args.cache640), batch_size=1, shuffle=False, num_workers=2, pin_memory=True)
 
     args.out.mkdir(parents=True, exist_ok=True)
-    ev0 = _s3.evaluate(model, tae, percep, val_loader, zero_lat, text, scales, device, save_grid=args.out / "eval_step000.jpg")
+    ev0 = evaluate(model, tae, percep, val_loader, zero_lat, text, scales, device, save_grid=args.out / "eval_step000.jpg")
     print(f"[STAGE-2 STEP 000] {json.dumps(ev0)}", flush=True)
 
     opt_g = torch.optim.AdamW([
@@ -136,8 +126,8 @@ def main():
             z_teach = z_teach.to(device, non_blocking=True)
             rgb_teach, rgb_real = rgb_teach[0].to(device, non_blocking=True), rgb_real[0].to(device, non_blocking=True)
 
-            ctx_tae = _s3.build_tae_ctx(tae, ctrl_rgb, mask_f, zero_lat)
-            x_init, eps1 = _s3.make_noise(int(seed_id.item()), lh, lw, device)
+            ctx_tae = build_tae_ctx(tae, ctrl_rgb, mask_f, zero_lat)
+            x_init, eps1 = make_noise(int(seed_id.item()), lh, lw, device)
             prev_clean = z_teach[:, :, :1] if ((step + acc_i) % 2 == 1) else None
             sub = torch.linspace(0, 16, 6, device=device).long()
 
@@ -194,7 +184,7 @@ def main():
         if step % 10 == 0 or step == 1:
             print(f"step {step:03d}/{args.steps} lg={lg_s:.4f} ld={ld_s:.4f} elapsed={perf_counter()-t0:.1f}s", flush=True)
         if step % args.eval_every == 0 or step == args.steps:
-            ev = _s3.evaluate(model, tae, percep, val_loader, zero_lat, text, scales, device, save_grid=args.out / f"eval_step{step:03d}.jpg")
+            ev = evaluate(model, tae, percep, val_loader, zero_lat, text, scales, device, save_grid=args.out / f"eval_step{step:03d}.jpg")
             print(f"[EVAL step {step:03d}] {json.dumps(ev)}", flush=True)
             history.append(dict(step=step, **ev))
             meta = dict(step=step, lora_alpha=args.rank, target_modules=TARGET_REGEX_45BLK, student_steps=[1000, 522], scale=args.scale, wh=list(LAT_WH), out_wh=list(OUT_WH), **ev)
