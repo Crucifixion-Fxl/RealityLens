@@ -19,14 +19,11 @@ VIEW=tpv GPU=0 bash run_demo.sh  # 切换到较低的追车视角
 
 脚本会打印生成视频 `mini.mp4` 的路径。同目录下的 `timing_rt.json` 记录了每个窗口的推理耗时。
 
-## 生成流程
+## 算法总览
 
-```mermaid
-flowchart LR
-    A["七路 AV2 相机"] --> B["渲染虚拟视角"]
-    B --> C["两步扩散细化画面"]
-    C --> D["解码为 832×480 视频"]
-```
+[![七路同步图像投影到虚拟相机，得到 RGB 渲染图和空洞掩码；再以两者为条件，通过滑动窗口进行两步去噪并解码为视频。](assets/method_overview.png)](assets/method_overview.svg)
+
+**图 1.**（a）DrivingForward 从七路相机图像预测三维高斯，再从虚拟相机视角渲染出 RGB 图像和空洞掩码，白色表示缺失区域。（b）掩码既用于遮住 RGB 输入中的空洞，也作为去噪条件。相邻的完整窗口共享金色标出的潜变量，解码器只输出新增帧。
 
 [架构说明](docs/ARCHITECTURE.md) · [训练脚本](scripts/train/)
 

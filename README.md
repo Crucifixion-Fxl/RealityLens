@@ -19,14 +19,11 @@ VIEW=tpv GPU=0 bash run_demo.sh  # Lower chase camera
 
 The script prints the path to `mini.mp4`. The same directory contains per-window timings in `timing_rt.json`.
 
-## How it works
+## Method overview
 
-```mermaid
-flowchart LR
-    A["7 AV2 cameras"] --> B["Render virtual view"]
-    B --> C["Refine with 2-step diffusion"]
-    C --> D["Decode to 832×480"]
-```
+[![Seven synchronized views are projected into a virtual camera, producing RGB and a hole mask. Both condition a two-step video diffusion model with overlapping latent windows.](assets/method_overview.png)](assets/method_overview.svg)
+
+**Figure 1.** (a) DrivingForward predicts 3D Gaussians from the seven cameras. Rendering them from the virtual camera yields an RGB image and a hole mask. (b) The mask gates the RGB input and also conditions the denoiser. Adjacent full windows share the latent highlighted in gold. The decoder emits only new frames.
 
 [Architecture](docs/ARCHITECTURE.md) · [Training scripts](scripts/train/)
 
