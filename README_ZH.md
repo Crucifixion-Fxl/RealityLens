@@ -1,73 +1,42 @@
-<div align="center">
-
 # RealityLens
 
-**单卡 RTX 4090 · 原生 `832×480` HD · `33 FPS` 实时因果驾驶世界模型**
+[English](README.md)
 
-<p><a href="README.md"><b>English</b></a> &nbsp;|&nbsp; <b>简体中文</b></p>
+RealityLens 将 Argoverse 2（AV2）的七路同步车载画面合成为跟车视频，默认使用高位航拍视角。装好 v6 权重后，单张 RTX 4090 在一段未参与训练的道路视频上，以 **30.44 FPS 的稳态速度**生成 832×480 画面。
 
-[![RTX 4090](https://img.shields.io/badge/RTX%204090-32.9--33.0%20FPS-brightgreen?style=flat-square)](docs/BENCHMARKS.md)
-[![Speedup](https://img.shields.io/badge/Speedup-22.3%C3%97-blue?style=flat-square)](#-性能与延迟)
-[![Output](https://img.shields.io/badge/Output-832%C3%97480%20HD-orange?style=flat-square)](#)
-[![VRAM](https://img.shields.io/badge/VRAM-8.29%20GiB-purple?style=flat-square)](#-性能与延迟)
-[![Causality](https://img.shields.io/badge/Causality-Bit--Identical-success?style=flat-square)](#-快速开始)
+[![v6 航拍视角：车辆正驶向前方的高架桥](assets/aerial_v6.jpg)](assets/aerial_v6.mp4)
 
-[快速开始](#-快速开始) · [架构设计](docs/ARCHITECTURE.md) · [性能志与图集](docs/BENCHMARKS.md) · [1:1 复现与优化教程](docs/REPRODUCTION_AND_OPTIMIZATION.md)
+[观看完整的 19.7 秒路测视频（v6）](assets/aerial_v6.mp4) · [对比相机输入、离线渲染和实时输出（v4）](assets/compare_v4_before_after.mp4)
 
-<br/>
+## 运行演示
 
-![RealityLens 32.9 FPS Side-by-Side Demo](assets/teaser_compare.gif)
+先按[环境与权重准备指南](docs/REPRODUCTION_AND_OPTIMIZATION.md#1-环境与基础权重准备)配置支持 GPU 的 Docker、本地运行环境、基础权重和 AV2 参考路段数据。要使用航拍 v6，请将 `v4_joint_lora_best.pt` 和 `v4_joint_tae_best.safetensors` 放入 `outputs/mini-reality-view-rt/aerial_v6_joint_refine/`，启动脚本会自动加载。
 
-<sub><b>左：</b>AV2 前视原图 &nbsp;|&nbsp; <b>中：</b>离线 3-Step（<code>832×480</code> @ <b>1.48 FPS</b>） &nbsp;|&nbsp; <b>右：</b><b>RealityLens v4</b>（<code>832×480</code> @ <b>32.9 FPS，提速 22.3×</b>） · <a href="assets/compare_v4_before_after.mp4">高清对比视频</a> · <a href="assets/compare_v4_sheet.jpg">关键帧对比</a> · <a href="assets/v4_long121_triptych.jpg">121 帧零漂移</a></sub>
+```bash
+GPU=0 bash run_demo.sh           # 高位航拍，默认使用 Miami 参考路段的 65 帧
+VIEW=tpv GPU=0 bash run_demo.sh  # 切换到较低的追车视角
+```
 
-</div>
+脚本会打印生成视频 `mini.mp4` 的路径。同目录下的 `timing_rt.json` 记录了每个窗口的推理耗时。
 
----
-
-## 📊 性能与延迟
-
-单卡 **RTX 4090 (24 GB)**、AV2 Miami 留出评测路线（`d5fa4d54-74ba-369c-a758-636441ad7f07`）实测：
-
-![Speed vs Quality Pareto Frontier & Latency Breakdown](assets/benchmark_chart.png)
-
-| 版本 | 输出分辨率 | 稳态 FPS | 单帧延迟 | `@832_lap` | 峰值显存 | 因果 / 稳定性 |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 离线 3-Step (`Official VAE`) | `832×480` | `1.48` | `675.0 ms` | `711.1` | `~18.5 GiB` | 非因果 |
-| 上代 `v3` (`512` 数据集) | `640×368` | `32.22` | `31.0 ms` | `111.1` | `7.50 GiB` | ✅ 通过 |
-| **`v4` 默认 65 帧 (`2-Step + SR-832`)** | **`832×480`** | **`32.94`** | **`30.4 ms`** | **`584.9`** | **`8.29 GiB`** | **✅ 比特级通过** |
-| **`v4` 长程 121 帧 (`12.1 s`)** | **`832×480`** | **`33.03`** | **`30.3 ms`** | **`544–587`** | **`8.29 GiB`** | **✅ 零漂移** |
-
----
-
-## 🏗️ 管线架构
+## 生成流程
 
 ```mermaid
 flowchart LR
-    A["7 路 AV2<br/>半尺寸 DCT 预取"] --> B["FastAV2Frontend<br/>5 相机 + CUDA Graph<br/>PBR 自车 (11.3 ms/f)"]
-    B --> C["LightTAE 编码<br/>cos=0.9933 (1.1 ms/f)"]
-    C --> D["StreamingCausVidRT<br/>FP8 2-Step 45层合并<br/>RePaint (15.3 ms/f)"]
-    D --> E["SR-832 PatchGAN 解码<br/>640→832 + 纯亮度锐化<br/>(2.5 ms/f)"]
+    A["七路 AV2 相机"] --> B["渲染虚拟视角"]
+    B --> C["两步扩散细化画面"]
+    C --> D["解码为 832×480 视频"]
 ```
 
----
+[架构说明](docs/ARCHITECTURE.md) · [训练脚本](scripts/train/)
 
-## ⚡ 快速开始
+## 实测性能
 
-> 请按 [1:1 复现教程 · 环境与权重准备](docs/REPRODUCTION_AND_OPTIMIZATION.md#1-环境与基础权重准备) 放置基座权重与 AV2 数据后运行：
+以下均为航拍 v6 在单张 RTX 4090 上生成 832×480 视频的结果。稳态帧率从第二个推理窗口算起。整段帧率包含首个窗口，计时截止于推理结束、导出 MP4 之前。
 
-```bash
-GPU=0 bash run_demo.sh                        # 默认：原生 832×480 @ 32.9 FPS
-VERIFY_CAUSALITY=1 GPU=0 bash run_demo.sh     # + 严格窗口级因果比特校验
-FRAMES=121 START=20 GPU=0 bash run_demo.sh    # 121 帧（12.1 秒）长程零漂移实测
-GPU=0 bash run_demo.sh mini 3                 # 兼容旧版离线 3-Step 基准
-```
+| 评测片段 | 稳态帧率（FPS） | 整段帧率（FPS） | 峰值显存 |
+| --- | ---: | ---: | ---: |
+| Miami 留出路段 · 65 帧 · 通过因果性校验 | 29.53 | 18.79 | 8.22 GiB |
+| AV2 测试路段 · 197 帧 · 上方演示 | 30.44 | 21.04 | 8.25 GiB |
 
----
-
-## 📚 文档与结构
-
-- **`realitylens/`** — 核心模块化包（`frontend/`、`engine/`、`training/`、`evaluation/`）
-- **`scripts/`** — 实时入口（`run_realtime.py`）与 5 阶段训练脚本（`train/01..05_*.py`）
-- **[架构设计](docs/ARCHITECTURE.md)** · **[性能演进志](docs/BENCHMARKS.md)** · **[1:1 复现与进阶优化教程](docs/REPRODUCTION_AND_OPTIMIZATION.md)**
-
-基于 [mini-reality-view](third_party/mini-reality-view/)、[DrivingForward](pipelines/mini-reality-view/frontend_src/)、Wan2.1-VACE、CausVid、LightTAE v2 与 Argoverse 2 构建。详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+[完整评测与历史版本](docs/BENCHMARKS.md) · [许可证](LICENSE) · [第三方声明](NOTICE)

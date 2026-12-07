@@ -1,73 +1,42 @@
-<div align="center">
-
 # RealityLens
 
-**Real-Time 33 FPS Native `832×480` Driving World Model on a Single RTX 4090**
+[简体中文](README_ZH.md)
 
-<p><b>English</b> &nbsp;|&nbsp; <a href="README_ZH.md"><b>简体中文</b></a></p>
+RealityLens turns seven synchronized Argoverse 2 (AV2) vehicle cameras into a video from a virtual camera following the car. The default aerial view uses the v6 checkpoints when installed. On a held-out drive, v6 generated 832×480 video at **30.44 FPS in steady state** on one RTX 4090.
 
-[![RTX 4090](https://img.shields.io/badge/RTX%204090-32.9--33.0%20FPS-brightgreen?style=flat-square)](docs/BENCHMARKS.md)
-[![Speedup](https://img.shields.io/badge/Speedup-22.3%C3%97-blue?style=flat-square)](#-performance)
-[![Output](https://img.shields.io/badge/Output-832%C3%97480%20HD-orange?style=flat-square)](#)
-[![VRAM](https://img.shields.io/badge/VRAM-8.29%20GiB-purple?style=flat-square)](#-performance)
-[![Causality](https://img.shields.io/badge/Causality-Bit--Identical-success?style=flat-square)](#-quick-start)
+[![Aerial v6 sample frame showing the car approaching an overpass](assets/aerial_v6.jpg)](assets/aerial_v6.mp4)
 
-[Quick Start](#-quick-start) · [Architecture](docs/ARCHITECTURE.md) · [Benchmarks & Visuals](docs/BENCHMARKS.md) · [1:1 Reproduction Guide](docs/REPRODUCTION_AND_OPTIMIZATION.md)
+[Watch the full 19.7 s drive (v6)](assets/aerial_v6.mp4) · [Compare camera input, offline rendering and real-time output (v4)](assets/compare_v4_before_after.mp4)
 
-<br/>
+## Run the demo
 
-![RealityLens 32.9 FPS Side-by-Side Demo](assets/teaser_compare.gif)
+Prepare GPU-enabled Docker, the local runtime, base weights and AV2 reference drive using the [setup guide (Chinese)](docs/REPRODUCTION_AND_OPTIMIZATION.md#1-环境与基础权重准备). For aerial v6, place `v4_joint_lora_best.pt` and `v4_joint_tae_best.safetensors` in `outputs/mini-reality-view-rt/aerial_v6_joint_refine/`. The launcher loads these local checkpoints automatically.
 
-<sub><b>Left:</b> AV2 Input &nbsp;|&nbsp; <b>Mid:</b> Offline 3-Step (<code>832×480</code> @ <b>1.48 FPS</b>) &nbsp;|&nbsp; <b>Right:</b> <b>RealityLens v4</b> (<code>832×480</code> @ <b>32.9 FPS, 22.3× faster</b>) · <a href="assets/compare_v4_before_after.mp4">HD MP4</a> · <a href="assets/compare_v4_sheet.jpg">Keyframes</a> · <a href="assets/v4_long121_triptych.jpg">121f Zero-Drift</a></sub>
+```bash
+GPU=0 bash run_demo.sh           # Aerial view, 65 frames on the Miami reference drive
+VIEW=tpv GPU=0 bash run_demo.sh  # Lower chase camera
+```
 
-</div>
+The script prints the path to `mini.mp4`. The same directory contains per-window timings in `timing_rt.json`.
 
----
-
-## 📊 Performance
-
-Evaluated on **1× RTX 4090 (24 GB)**, strictly held-out AV2 Miami log (`d5fa4d54-74ba-369c-a758-636441ad7f07`):
-
-![Speed vs Quality Pareto Frontier & Latency Breakdown](assets/benchmark_chart.png)
-
-| Variant | Output | Steady FPS | Latency | `@832_lap` | VRAM | Causality / Drift |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Offline 3-Step (`Official VAE`) | `832×480` | `1.48` | `675.0 ms` | `711.1` | `~18.5 GiB` | Non-causal |
-| `v3` Real-Time (`512` data) | `640×368` | `32.22` | `31.0 ms` | `111.1` | `7.50 GiB` | ✅ Pass |
-| **`v4` Default 65f (`2-Step + SR-832`)** | **`832×480`** | **`32.94`** | **`30.4 ms`** | **`584.9`** | **`8.29 GiB`** | **✅ Bit-Identical** |
-| **`v4` Long 121f (`12.1 s`)** | **`832×480`** | **`33.03`** | **`30.3 ms`** | **`544–587`** | **`8.29 GiB`** | **✅ Zero Drift** |
-
----
-
-## 🏗️ Pipeline
+## How it works
 
 ```mermaid
 flowchart LR
-    A["7-Cam AV2<br/>Half-DCT Prefetch"] --> B["FastAV2Frontend<br/>5-Cam + CUDA Graph<br/>PBR Ego (11.3 ms/f)"]
-    B --> C["LightTAE Enc<br/>cos=0.9933 (1.1 ms/f)"]
-    C --> D["StreamingCausVidRT<br/>FP8 2-Step 45-Blk<br/>RePaint (15.3 ms/f)"]
-    D --> E["SR-832 PatchGAN Dec<br/>640→832 + Luma<br/>(2.5 ms/f)"]
+    A["7 AV2 cameras"] --> B["Render virtual view"]
+    B --> C["Refine with 2-step diffusion"]
+    C --> D["Decode to 832×480"]
 ```
 
----
+[Architecture](docs/ARCHITECTURE.md) · [Training scripts](scripts/train/)
 
-## ⚡ Quick Start
+## Measured performance
 
-> Setup pretrained weights & AV2 data per [docs/REPRODUCTION_AND_OPTIMIZATION.md](docs/REPRODUCTION_AND_OPTIMIZATION.md#1-环境与基础权重准备):
+Aerial v6, 832×480, one RTX 4090. Steady FPS excludes the first window. Whole-clip FPS includes it and measures the streaming loop before MP4 export.
 
-```bash
-GPU=0 bash run_demo.sh                        # Default: Native 832x480 @ 32.9 FPS
-VERIFY_CAUSALITY=1 GPU=0 bash run_demo.sh     # + Bit-identical causality check
-FRAMES=121 START=20 GPU=0 bash run_demo.sh    # 121-frame (12.1 s) zero-drift rollout
-GPU=0 bash run_demo.sh mini 3                 # Legacy offline 3-step baseline
-```
+| Evaluation clip | Steady FPS | Whole-clip FPS | Peak GPU memory |
+| --- | ---: | ---: | ---: |
+| Miami holdout · 65 frames · causality check passed | 29.53 | 18.79 | 8.22 GiB |
+| AV2 test · 197 frames · shown above | 30.44 | 21.04 | 8.25 GiB |
 
----
-
-## 📚 Docs & Repo Layout
-
-- **`realitylens/`** — Core package (`frontend/`, `engine/`, `training/`, `evaluation/`)
-- **`scripts/`** — Streaming CLI (`run_realtime.py`) & 5-stage training (`train/01..05_*.py`)
-- **[Architecture](docs/ARCHITECTURE.md)** · **[Benchmarks & Changelog](docs/BENCHMARKS.md)** · **[1:1 Reproduction & Optimization](docs/REPRODUCTION_AND_OPTIMIZATION.md)**
-
-Built on [mini-reality-view](third_party/mini-reality-view/), [DrivingForward](pipelines/mini-reality-view/frontend_src/), Wan2.1-VACE, CausVid, LightTAE v2, and Argoverse 2. See [LICENSE](LICENSE) & [NOTICE](NOTICE).
+[Benchmark details and earlier versions](docs/BENCHMARKS.md) · [License](LICENSE) · [Third-party notices](NOTICE)
